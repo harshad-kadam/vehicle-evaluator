@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = "gaadicheck_active_v1";
   const SAVED_KEY = "gaadicheck_saved_v1";
-  const LOCALE_CACHE_PREFIX = "gaadicheck_locale_v4_";
+  const LOCALE_CACHE_PREFIX = "gaadicheck_locale_v5_";
 
   const MANUAL_PARTS = {
     two_wheeler: [
@@ -212,7 +212,7 @@
       const r = state.step_results[s.id];
       return r && (r.status === "minor" || r.status === "fail");
     }).length;
-    const hasScan = Boolean(state.scan_result);
+    const hasScan = Boolean(state.scan_result && state.scan_result.vehicle_detected !== false);
     const hasExtra = Number(state.tco_input && state.tco_input.extra_repair_buffer_inr) > 0;
     return {
       relevant,
@@ -468,21 +468,34 @@
 
     let scanReportHtml = "";
     if (sr) {
-      const bannerClass = sr.do_not_buy_alert
+      const noVehicle = sr.vehicle_detected === false;
+      const bannerClass = noVehicle
+        ? "alert-warn"
+        : sr.do_not_buy_alert
         ? "alert-danger"
         : sr.damaged_parts.length
         ? "alert-warn"
         : "alert-ok";
-      const bannerTitle = sr.do_not_buy_alert
+      const bannerTitle = noVehicle
+        ? ui("no_vehicle_banner_title", "No Vehicle Detected in Photos / Video")
+        : sr.do_not_buy_alert
         ? ui("do_not_buy_banner_title")
         : sr.damaged_parts.length
         ? ui("scan_minor_banner")
         : ui("scan_clean_banner");
 
       const reasonsHtml =
-        sr.do_not_buy_alert && sr.do_not_buy_reasons.length
+        !noVehicle && sr.do_not_buy_alert && sr.do_not_buy_reasons.length
           ? `<ul>${sr.do_not_buy_reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>`
           : "";
+
+      const autoSwitchHtml = sr.vehicle_type_auto_corrected
+        ? `<div class="auto-switch-note">🔄 ${esc(
+            sr.detected_vehicle_type === "four_wheeler"
+              ? ui("auto_switched_to_4w")
+              : ui("auto_switched_to_2w")
+          )}</div>`
+        : "";
 
       const thumbsHtml =
         sr.keyframe_thumbnails && sr.keyframe_thumbnails.length
@@ -490,6 +503,40 @@
               .map((src) => `<img src="${src}" alt="Scanned frame" />`)
               .join("")}</div>`
           : "";
+
+      const am = sr.analysis_metrics || {};
+      const detObjs =
+        (am.detected_objects && am.detected_objects.length
+          ? am.detected_objects
+          : sr.detected_objects || []
+        ).join(", ") || "—";
+      const proofHtml = Object.keys(am).length
+        ? `
+        <div class="card">
+          <h3 class="card-title">🔬 ${esc(ui("scan_proof_title", "What the Scan Checked"))}</h3>
+          <div class="details-grid">
+            <div class="detail-item"><span>${esc(ui("proof_detected_label", "Detected Objects"))}</span><strong>${esc(detObjs)}</strong></div>
+            <div class="detail-item"><span>${esc(ui("proof_clarity_label", "Sharpness / Light"))}</span><strong>${esc(
+          am.sharpness_score ?? "-"
+        )} / ${esc(am.brightness_score ?? "-")}</strong></div>
+            <div class="detail-item"><span>${esc(ui("proof_rust_label", "Lower Rust Peak"))}</span><strong>${esc(
+          am.rust_peak_tile_pct ?? 0
+        )}%</strong></div>
+            <div class="detail-item"><span>${esc(ui("proof_leak_label", "Underbody Stain"))}</span><strong>${esc(
+          am.underbody_stain_pct ?? 0
+        )}%</strong></div>
+            <div class="detail-item"><span>${esc(ui("proof_smoke_label", "Exhaust Haze"))}</span><strong>${esc(
+          am.smoke_haze_pct ?? 0
+        )}%</strong></div>
+            <div class="detail-item"><span>${esc(ui("detail_frames"))}</span><strong>${esc(
+          (sr.vehicle_details && sr.vehicle_details.frames_analyzed) ?? 0
+        )}</strong></div>
+          </div>
+          <p class="muted" style="margin:8px 0 0;font-size:12px">${esc(
+            ui("proof_scope_note")
+          )}</p>
+        </div>`
+        : "";
 
       const d = sr.vehicle_details || {};
       const partsHtml = sr.damaged_parts.length
@@ -536,53 +583,67 @@
 
       scanReportHtml = `
         <div class="alert-banner ${bannerClass}" id="scan-alert-box">
-          <h3>${sr.do_not_buy_alert ? "🛑 " : sr.damaged_parts.length ? "⚠️ " : "✅ "}${esc(
-        bannerTitle
-      )}</h3>
+          <h3>${
+            noVehicle
+              ? "📷 "
+              : sr.do_not_buy_alert
+              ? "🛑 "
+              : sr.damaged_parts.length
+              ? "⚠️ "
+              : "✅ "
+          }${esc(bannerTitle)}</h3>
           <p style="margin:4px 0 0;font-size:13.5px">${esc(sr.summary_text)}</p>
+          ${autoSwitchHtml}
           ${reasonsHtml}
           ${thumbsHtml}
         </div>
 
+        ${
+          noVehicle
+            ? proofHtml
+            : `
         <div class="card">
           <h3 class="card-title">${esc(ui("vehicle_details_title"))} (${esc(
-        sr.overall_condition_score
-      )}/100)</h3>
+                sr.overall_condition_score
+              )}/100)</h3>
           <div class="details-grid">
             <div class="detail-item"><span>${esc(ui("detail_type"))}</span><strong>${esc(
-        d.vehicle_type_guess || "-"
-      )}</strong></div>
+                d.vehicle_type_guess || "-"
+              )}</strong></div>
             <div class="detail-item"><span>${esc(ui("detail_color"))}</span><strong>${esc(
-        d.dominant_color || "-"
-      )}</strong></div>
+                d.dominant_color || "-"
+              )}</strong></div>
             <div class="detail-item"><span>${esc(ui("detail_plate"))}</span><strong>${esc(
-        d.registration_plate_hint || "—"
-      )}</strong></div>
+                d.registration_plate_hint || "—"
+              )}</strong></div>
             <div class="detail-item"><span>${esc(ui("detail_state"))}</span><strong>${esc(
-        d.state_rto_hint || "—"
-      )}</strong></div>
+                d.state_rto_hint || "—"
+              )}</strong></div>
             <div class="detail-item"><span>${esc(ui("detail_odo"))}</span><strong>${esc(
-        d.odometer_hint || formatINR(state.tco_input.odometer_km).replace("₹", "") + " km"
-      )}</strong></div>
+                d.odometer_hint || formatINR(state.tco_input.odometer_km).replace("₹", "") + " km"
+              )}</strong></div>
             <div class="detail-item"><span>${esc(ui("detail_sound"))}</span><strong>${esc(
-        d.engine_sound_status || "—"
-      )}</strong></div>
+                d.engine_sound_status || "—"
+              )}</strong></div>
             <div class="detail-item"><span>${esc(ui("detail_lighting"))}</span><strong>${esc(
-        d.lighting_quality || "—"
-      )}</strong></div>
+                d.lighting_quality || "—"
+              )}</strong></div>
             <div class="detail-item"><span>${esc(ui("detail_frames"))}</span><strong>${esc(
-        d.frames_analyzed ?? 0
-      )}</strong></div>
+                d.frames_analyzed ?? 0
+              )}</strong></div>
           </div>
         </div>
 
+        ${proofHtml}
+
         <div class="card">
           <h3 class="card-title">${esc(ui("damaged_parts_title"))} — ${formatINR(
-        sr.total_scan_repair_inr
-      )}</h3>
+                sr.total_scan_repair_inr
+              )}</h3>
           ${partsHtml}
           ${actionButtons}
-        </div>`;
+        </div>`
+        }`;
     }
 
     const manualPartChips = manualList
@@ -1181,11 +1242,52 @@
 
       const res = await fetch("/api/scan/analyze", { method: "POST", body: form });
       if (!res.ok) throw new Error("Scan failed");
-      state.scan_result = await res.json();
+      const sr = await res.json();
+      state.scan_result = sr;
+
+      if (sr.vehicle_type_auto_corrected && sr.detected_vehicle_type) {
+        const newVT = sr.detected_vehicle_type;
+        const oldPreset = (config.presets || []).find((p) => p.id === state.preset_id);
+        const targetFuel =
+          newVT === "two_wheeler" && (state.fuel_type === "diesel" || state.fuel_type === "cng")
+            ? "petrol"
+            : state.fuel_type;
+        const newPreset =
+          (config.presets || []).find((p) => p.vehicle_type === newVT && p.fuel_type === targetFuel) ||
+          (config.presets || []).find((p) => p.vehicle_type === newVT);
+
+        state.vehicle_type = newVT;
+        state.tco_input.vehicle_type = newVT;
+        if (newPreset) {
+          const userLeftDefaultAsking =
+            oldPreset && Number(state.tco_input.asking_price_inr) === Number(oldPreset.asking_price_inr);
+          state.fuel_type = newPreset.fuel_type;
+          state.preset_id = newPreset.id;
+          Object.assign(state.tco_input, {
+            fuel_type: newPreset.fuel_type,
+            preset_id: newPreset.id,
+            mileage_km_per_unit: newPreset.mileage_km_per_unit,
+            fuel_price_inr: newPreset.fuel_price_inr,
+            annual_service_inr: newPreset.annual_service_inr,
+            first_year_insurance_inr: newPreset.first_year_insurance_inr,
+            annual_insurance_inr: newPreset.annual_insurance_inr,
+            rto_transfer_inr: newPreset.rto_transfer_inr
+          });
+          if (userLeftDefaultAsking) {
+            state.tco_input.asking_price_inr = newPreset.asking_price_inr;
+          }
+        }
+        showToast(
+          newVT === "four_wheeler" ? ui("auto_switched_to_4w") : ui("auto_switched_to_2w")
+        );
+      } else if (sr.vehicle_detected === false) {
+        showToast(ui("no_vehicle_banner_title", "No Vehicle Detected"));
+      }
+
       recomputeTCOAndHeader();
-      renderScanTab();
+      renderAll();
       const box = document.getElementById("scan-alert-box");
-      if (box) box.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) {
       showToast("Could not analyze file — check connection or try sample scan.");
       btn.disabled = false;
@@ -2292,7 +2394,9 @@
       }
       if (p.severity === "major") reasons.push(`${p.label}: ${p.issue}`);
     });
-    if (sr.has_major_problem && scanTexts.summary_major) {
+    if (sr.vehicle_detected === false) {
+      sr.summary_text = ui("no_vehicle_banner_sub", sr.summary_text);
+    } else if (sr.has_major_problem && scanTexts.summary_major) {
       sr.summary_text = scanTexts.summary_major;
       if (reasons.length) sr.do_not_buy_reasons = reasons;
     } else if (sr.damaged_parts.length && scanTexts.summary_minor) {

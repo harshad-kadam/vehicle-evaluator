@@ -162,7 +162,19 @@
     "km_unit": "ಕಿ.ಮೀ",
     "sample_clean_name": "2022 Honda Activa 6G (ಡೆಮೋ)",
     "sample_minor_name": "2021 Bajaj Pulsar 150 (ಡೆಮೋ)",
-    "sample_bad_name": "2019 Maruti Swift (ಡೆಮೋ)"
+    "sample_bad_name": "2019 Maruti Swift (ಡೆಮೋ)",
+    "no_vehicle_banner_title": "ಫೋಟೋ / ವಿಡಿಯೋದಲ್ಲಿ ವಾಹನ ಪತ್ತೆಯಾಗಲಿಲ್ಲ",
+    "no_vehicle_banner_sub": "ಈ ಚಿತ್ರಗಳಲ್ಲಿ ಕಾರು, ಸ್ಕೂಟರ್ ಅಥವಾ ಬೈಕ್ ಸ್ಪಷ್ಟವಾಗಿ ಕಾಣಿಸಲಿಲ್ಲ. ಬೆಳಕಿನಲ್ಲಿ ವಾಹನ ಸ್ಪಷ್ಟವಾಗಿ ಕಾಣುವಂತೆ ಮತ್ತೆ ಫೋಟೋ/ವಿಡಿಯೋ ತೆಗೆಯಿರಿ.",
+    "auto_switched_prefix": "ವಾಹನ ಪ್ರಕಾರ ಸ್ವಯಂ ಬದಲಾಗಿದೆ:",
+    "auto_switched_to_4w": "ನಿಮ್ಮ ಫೋಟೋ/ವಿಡಿಯೋದಲ್ಲಿ ಕಾರು / 4-ಚಕ್ರದ ವಾಹನ ಕಂಡುಬಂದಿದೆ — 2-ಚಕ್ರದಿಂದ 4-ಚಕ್ರಕ್ಕೆ ಬದಲಾಯಿಸಲಾಗಿದೆ!",
+    "auto_switched_to_2w": "ನಿಮ್ಮ ಫೋಟೋ/ವಿಡಿಯೋದಲ್ಲಿ ಬೈಕ್ / 2-ಚಕ್ರದ ವಾಹನ ಕಂಡುಬಂದಿದೆ — 4-ಚಕ್ರದಿಂದ 2-ಚಕ್ರಕ್ಕೆ ಬದಲಾಯಿಸಲಾಗಿದೆ!",
+    "scan_proof_title": "ಸ್ಕ್ಯಾನ್ ಪರಿಶೀಲಿಸಿದ ವಿವರ (ನೇರ ಸಾಕ್ಷಿ)",
+    "proof_detected_label": "ಗುರುತಿಸಿದ ವಸ್ತುಗಳು",
+    "proof_clarity_label": "ಸ್ಪಷ್ಟತೆ / ಬೆಳಕು",
+    "proof_rust_label": "ಕೆಳಭಾಗದ ತುಕ್ಕು",
+    "proof_leak_label": "ಕೆಳಗೆ ಸೋರಿಕೆ ಕಲೆ",
+    "proof_smoke_label": "ಹೊಗೆ ಮಂಜು",
+    "proof_scope_note": "ಉಚಿತ ಲೋಕಲ್ AI ವಾಹನ ವರ್ಗ (ಕಾರು/ಬೈಕ್), ಸ್ಪಷ್ಟತೆ, ಬಣ್ಣ, ತುಕ್ಕು, ಹೊಗೆ, ಆಯಿಲ್ ಸೋರಿಕೆ ಮತ್ತು ಎಂಜಿನ್ ಶಬ್ದ ಪರೀಕ್ಷಿಸುತ್ತದೆ. ಸಣ್ಣ ಡೆಂಟ್ ನೋಡಲು ಮೇಲೆ ಉಚಿತ Gemini Key ಸೇರಿಸಿ."
   },
   "verdicts": {
     "buy_title": "ಕೊಳ್ಳಲು ಯೋಗ್ಯವಾಗಿದೆ",
@@ -452,6 +464,7 @@
     "Metallic chain / valve rattle detected": "ಲೋಹದ ಚೈನ್ / ವಾಲ್ವ್ ಗಲಗಲ ಶಬ್ದ ಕಂಡುಬಂದಿದೆ",
     "Rough cold idle & metallic rattle": "ಕೋಲ್ಡ್ ಸ್ಟಾರ್ಟ್‌ನಲ್ಲಿ ಒರಟು ಮತ್ತು ಗಲಗಲ ಶಬ್ದ",
     "Steady idle, slight chain noise": "ಸ್ಥಿರ ಐಡಲ್, ಸ್ವಲ್ಪ ಚೈನ್ ಶಬ್ದ",
-    "Smooth, quiet cold idle": "ನಯವಾದ, ಶಾಂತ ಕೋಲ್ಡ್ ಸ್ಟಾರ್ಟ್"
+    "Smooth, quiet cold idle": "ನಯವಾದ, ಶಾಂತ ಕೋಲ್ಡ್ ಸ್ಟಾರ್ಟ್",
+    "No Vehicle Detected": "ವಾಹನ ಕಂಡುಬಂದಿಲ್ಲ"
   }
 }

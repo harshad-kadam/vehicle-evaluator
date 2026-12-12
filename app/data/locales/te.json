@@ -162,7 +162,19 @@
     "km_unit": "కి.మీ",
     "sample_clean_name": "2022 Honda Activa 6G (డెమో)",
     "sample_minor_name": "2021 Bajaj Pulsar 150 (డెమో)",
-    "sample_bad_name": "2019 Maruti Swift (డెమో)"
+    "sample_bad_name": "2019 Maruti Swift (డెమో)",
+    "no_vehicle_banner_title": "ఫోటో / వీడియోలో వాహనం కనిపించలేదు",
+    "no_vehicle_banner_sub": "ఈ చిత్రాల్లో కారు, స్కూటర్ లేదా బైక్ స్పష్టంగా కనిపించలేదు. వెలుతురులో వాహనం స్పష్టంగా కనిపించేలా మళ్లీ తీయండి.",
+    "auto_switched_prefix": "వాహన రకం ఆటోమేటిక్‌గా మారింది:",
+    "auto_switched_to_4w": "మీ ఫోటో/వీడియోలో కారు / 4-వీలర్ గుర్తించబడింది — 2-వీలర్ నుండి 4-వీలర్‌కు మార్చాము!",
+    "auto_switched_to_2w": "మీ ఫోటో/వీడియోలో బైక్ / 2-వీలర్ గుర్తించబడింది — 4-వీలర్ నుండి 2-వీలర్‌కు మార్చాము!",
+    "scan_proof_title": "స్కాన్ తనిఖీ వివరాలు (లైవ్ ఆధారం)",
+    "proof_detected_label": "గుర్తించినవి",
+    "proof_clarity_label": "స్పష్టత / వెలుతురు",
+    "proof_rust_label": "కింది తుప్పు స్థాయి",
+    "proof_leak_label": "కింద ఆయిల్ మరక",
+    "proof_smoke_label": "పొగ మబ్బు",
+    "proof_scope_note": "ఉచిత లోకల్ AI వాహన రకం (కారు/బైక్), స్పష్టత, రంగు, తుప్పు, పొగ, లీక్ మరియు ఇంజిన్ శబ్దాన్ని పరిశీలిస్తుంది. చిన్న డెంట్లు చూడటానికి పైన ఉచిత Gemini Key ఇవ్వొచ్చు."
   },
   "verdicts": {
     "buy_title": "కొనడానికి మంచిది",
@@ -452,6 +464,7 @@
     "Metallic chain / valve rattle detected": "లోహ చైన్ / వాల్వ్ గలగల శబ్దం గుర్తించబడింది",
     "Rough cold idle & metallic rattle": "కోల్డ్ స్టార్ట్‌లో గరుకైన మరియు గలగల శబ్దం",
     "Steady idle, slight chain noise": "స్థిరమైన ఐడిల్, కొద్దిగా చైన్ శబ్దం",
-    "Smooth, quiet cold idle": "మెత్తగా, నిశ్శబ్దమైన కోల్డ్ స్టార్ట్"
+    "Smooth, quiet cold idle": "మెత్తగా, నిశ్శబ్దమైన కోల్డ్ స్టార్ట్",
+    "No Vehicle Detected": "వాహనం కనిపించలేదు"
   }
 }

@@ -172,3 +172,60 @@ def test_combined_photo_and_video_frames_analyzed_together():
     finally:
         if vpath.exists():
             vpath.unlink()
+
+
+def test_auto_switches_four_wheeler_when_car_uploaded_under_two_wheeler(monkeypatch):
+    class _StubDetector:
+        def infer(self, _frame):
+            return [
+                {
+                    "class_id": 2,
+                    "label": "car",
+                    "score": 0.93,
+                    "bbox": [40, 30, 240, 170],
+                    "group": "four_wheeler",
+                }
+            ]
+
+    monkeypatch.setattr("app.scanner._get_yolox_detector", lambda: _StubDetector())
+    img = np.full((240, 320, 3), (170, 170, 170), dtype=np.uint8)
+    res = asyncio.run(
+        run_vehicle_scan(
+            frame_bytes_list=[_encode_jpg(img)],
+            vehicle_type="two_wheeler",
+            fuel_type="petrol",
+        )
+    )
+    assert res.vehicle_detected is True
+    assert res.requested_vehicle_type == "two_wheeler"
+    assert res.detected_vehicle_type == "four_wheeler"
+    assert res.vehicle_type_auto_corrected is True
+    assert "4-Wheeler" in res.vehicle_details.vehicle_type_guess
+    assert res.detection_confidence >= 0.9
+    assert "car (93%)" in res.detected_objects
+    assert res.analysis_metrics["roi_cropped"] is True
+
+
+def test_non_vehicle_scene_returns_retake_prompt_without_fake_damage(monkeypatch):
+    class _StubNonVehicleDetector:
+        def infer(self, _frame):
+            return [
+                {"class_id": 41, "label": "cup", "score": 0.91, "bbox": [60, 80, 70, 70], "group": "other"},
+                {"class_id": 60, "label": "dining table", "score": 0.82, "bbox": [10, 100, 290, 120], "group": "other"},
+            ]
+
+    monkeypatch.setattr("app.scanner._get_yolox_detector", lambda: _StubNonVehicleDetector())
+    # Brown wooden surface that would fool raw orange-brown HSV rust filter if unchecked
+    wood = np.full((240, 320, 3), (35, 90, 165), dtype=np.uint8)
+    res = asyncio.run(
+        run_vehicle_scan(
+            frame_bytes_list=[_encode_jpg(wood)],
+            vehicle_type="four_wheeler",
+            fuel_type="petrol",
+        )
+    )
+    assert res.vehicle_detected is False
+    assert res.do_not_buy_alert is False
+    assert res.damaged_parts == []
+    assert res.overall_condition_score == 0
+    assert "cup" in res.summary_text.lower() or "no car" in res.summary_text.lower()

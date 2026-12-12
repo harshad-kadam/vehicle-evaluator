@@ -6,6 +6,8 @@ import json
 import os
 import re
 import tempfile
+import threading
+import urllib.request
 import uuid
 import wave
 from pathlib import Path
@@ -16,6 +18,149 @@ import httpx
 import numpy as np
 
 from app.models import DamagedPart, DetectedVehicleDetails, ScanResult
+
+COCO_CLASSES: Tuple[str, ...] = (
+    "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck",
+    "boat", "traffic light", "fire hydrant", "stop sign", "parking meter", "bench",
+    "bird", "cat", "dog", "horse", "sheep", "cow", "elephant", "bear", "zebra",
+    "giraffe", "backpack", "umbrella", "handbag", "tie", "suitcase", "frisbee",
+    "skis", "snowboard", "sports ball", "kite", "baseball bat", "baseball glove",
+    "skateboard", "surfboard", "tennis racket", "bottle", "wine glass", "cup",
+    "fork", "knife", "spoon", "bowl", "banana", "apple", "sandwich", "orange",
+    "broccoli", "carrot", "hot dog", "pizza", "donut", "cake", "chair", "couch",
+    "potted plant", "bed", "dining table", "toilet", "tv", "laptop", "mouse",
+    "remote", "keyboard", "cell phone", "microwave", "oven", "toaster", "sink",
+    "refrigerator", "book", "clock", "vase", "scissors", "teddy bear",
+    "hair drier", "toothbrush",
+)
+FOUR_WHEELER_COCO_IDS = {2, 5, 7}  # car, bus, truck
+TWO_WHEELER_COCO_IDS = {1, 3}     # bicycle, motorcycle
+YOLOX_MODEL_URL = (
+    "https://github.com/opencv/opencv_zoo/raw/main/models/"
+    "object_detection_yolox/object_detection_yolox_2022nov.onnx"
+)
+YOLOX_MODEL_PATH = (
+    Path(__file__).resolve().parent.parent
+    / "data"
+    / "models"
+    / "object_detection_yolox_2022nov.onnx"
+)
+_YOLOX_LOCK = threading.Lock()
+_YOLOX_INSTANCE: Optional["_YoloXVehicleDetector"] = None
+_YOLOX_LOAD_TRIED = False
+
+
+class _YoloXVehicleDetector:
+    """Lightweight OpenCV DNN YOLOX-COCO detector for vehicles & scene validation."""
+
+    def __init__(self, model_path: Path, conf_threshold: float = 0.35, nms_threshold: float = 0.45):
+        self.net = cv2.dnn.readNet(str(model_path))
+        self.net.setPreferableBackend(cv2.dnn.DNN_BACKEND_OPENCV)
+        self.net.setPreferableTarget(cv2.dnn.DNN_TARGET_CPU)
+        self.input_size = (640, 640)
+        self.conf_threshold = conf_threshold
+        self.nms_threshold = nms_threshold
+        grids, exp_strides = [], []
+        for stride in (8, 16, 32):
+            xv, yv = np.meshgrid(
+                np.arange(self.input_size[1] // stride),
+                np.arange(self.input_size[0] // stride),
+            )
+            grid = np.stack((xv, yv), 2).reshape(1, -1, 2)
+            grids.append(grid)
+            exp_strides.append(np.full((*grid.shape[:2], 1), stride))
+        self.grids = np.concatenate(grids, 1)[0]
+        self.expanded_strides = np.concatenate(exp_strides, 1)[0]
+
+    def infer(self, bgr_frame: np.ndarray) -> List[Dict[str, Any]]:
+        ih, iw = bgr_frame.shape[:2]
+        if ih <= 0 or iw <= 0:
+            return []
+        rgb = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2RGB)
+        ratio = min(self.input_size[0] / ih, self.input_size[1] / iw)
+        new_w, new_h = max(1, int(iw * ratio)), max(1, int(ih * ratio))
+        padded = np.ones((self.input_size[0], self.input_size[1], 3), dtype=np.float32) * 114.0
+        padded[:new_h, :new_w] = cv2.resize(rgb, (new_w, new_h)).astype(np.float32)
+        blob = np.transpose(padded, (2, 0, 1))[np.newaxis, :, :, :]
+
+        with _YOLOX_LOCK:
+            self.net.setInput(blob)
+            outs = self.net.forward(self.net.getUnconnectedOutLayersNames())
+
+        dets = outs[0][0].copy()
+        dets[:, :2] = (dets[:, :2] + self.grids) * self.expanded_strides
+        dets[:, 2:4] = np.exp(np.clip(dets[:, 2:4], -20, 20)) * self.expanded_strides
+        boxes_xywh = np.column_stack(
+            [dets[:, 0] - dets[:, 2] / 2.0, dets[:, 1] - dets[:, 3] / 2.0, dets[:, 2], dets[:, 3]]
+        )
+        scores = dets[:, 4:5] * dets[:, 5:]
+        max_scores = np.amax(scores, axis=1)
+        max_idx = np.argmax(scores, axis=1)
+
+        keep = cv2.dnn.NMSBoxesBatched(
+            boxes_xywh.tolist(),
+            max_scores.tolist(),
+            max_idx.tolist(),
+            self.conf_threshold,
+            self.nms_threshold,
+        )
+        results: List[Dict[str, Any]] = []
+        for k in keep:
+            cid = int(max_idx[k])
+            sc = float(max_scores[k])
+            x, y, bw, bh = (boxes_xywh[k] / ratio).astype(int).tolist()
+            x1 = max(0, x)
+            y1 = max(0, y)
+            x2 = min(iw, x + bw)
+            y2 = min(ih, y + bh)
+            if x2 <= x1 or y2 <= y1:
+                continue
+            label = COCO_CLASSES[cid] if cid < len(COCO_CLASSES) else f"class_{cid}"
+            if cid in FOUR_WHEELER_COCO_IDS:
+                group = "four_wheeler"
+            elif cid in TWO_WHEELER_COCO_IDS:
+                group = "two_wheeler"
+            elif cid == 0:
+                group = "person"
+            else:
+                group = "other"
+            results.append(
+                {
+                    "class_id": cid,
+                    "label": label,
+                    "score": sc,
+                    "bbox": [x1, y1, x2 - x1, y2 - y1],
+                    "group": group,
+                }
+            )
+        return results
+
+
+def _get_yolox_detector() -> Optional[_YoloXVehicleDetector]:
+    """Return cached local COCO YOLOX detector, downloading once if permitted."""
+    global _YOLOX_INSTANCE, _YOLOX_LOAD_TRIED
+    if _YOLOX_INSTANCE is not None:
+        return _YOLOX_INSTANCE
+    if _YOLOX_LOAD_TRIED:
+        return None
+
+    with _YOLOX_LOCK:
+        if _YOLOX_INSTANCE is not None:
+            return _YOLOX_INSTANCE
+        if _YOLOX_LOAD_TRIED:
+            return None
+        _YOLOX_LOAD_TRIED = True
+        try:
+            if not YOLOX_MODEL_PATH.exists():
+                if os.environ.get("GAADICHECK_OFFLINE_NO_DOWNLOAD") == "1":
+                    return None
+                YOLOX_MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+                urllib.request.urlretrieve(YOLOX_MODEL_URL, str(YOLOX_MODEL_PATH))
+            if YOLOX_MODEL_PATH.exists():
+                _YOLOX_INSTANCE = _YoloXVehicleDetector(YOLOX_MODEL_PATH)
+        except Exception:
+            _YOLOX_INSTANCE = None
+    return _YOLOX_INSTANCE
 
 INDIAN_STATE_CODES: Dict[str, str] = {
     "MH": "Maharashtra",
@@ -42,21 +187,23 @@ GEMINI_INTERACTIONS_URL = "https://generativelanguage.googleapis.com/v1beta/inte
 
 
 def _classify_hsv_color(bgr_frame: np.ndarray) -> str:
-    """Identify dominant vehicle body color from the center region of a frame."""
+    """Identify dominant vehicle body paint color, skipping deep shadows/rubber when possible."""
     h, w = bgr_frame.shape[:2]
-    crop = bgr_frame[int(h * 0.2) : int(h * 0.8), int(w * 0.2) : int(w * 0.8)]
+    crop = bgr_frame[int(h * 0.18) : int(h * 0.78), int(w * 0.18) : int(w * 0.82)]
     if crop.size == 0:
         crop = bgr_frame
 
-    hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
-    mean_h = float(np.median(hsv[:, :, 0]))
-    mean_s = float(np.median(hsv[:, :, 1]))
-    mean_v = float(np.median(hsv[:, :, 2]))
+    hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV).reshape(-1, 3)
+    bright_paint = hsv[hsv[:, 2] >= 68]
+    pts = bright_paint if len(bright_paint) >= 0.25 * len(hsv) else hsv
+    mean_h = float(np.median(pts[:, 0]))
+    mean_s = float(np.median(pts[:, 1]))
+    mean_v = float(np.median(pts[:, 2]))
 
-    if mean_s < 35:
-        if mean_v >= 180:
+    if mean_s < 38:
+        if mean_v >= 175:
             return "White"
-        if mean_v <= 65:
+        if mean_v <= 68:
             return "Black"
         return "Silver / Grey"
 
@@ -185,14 +332,24 @@ def _analyze_frames_local_cv(
     fuel_type: str,
     audio_metrics: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Run deterministic OpenCV visual + audio heuristics on sampled frames."""
+    """Run local COCO vehicle detection + ROI-scoped OpenCV visual & audio inspection."""
     if not frames:
         return {
+            "vehicle_detected": True,
+            "detected_vehicle_type": None,
+            "detected_class_label": None,
+            "detection_confidence": 0.0,
+            "detected_objects": [],
             "dominant_color": "Unknown",
             "lighting_quality": "No clear video frames",
+            "avg_brightness": 0.0,
+            "avg_sharpness": 0.0,
             "rust_ratio": 0.0,
+            "rust_lower_ratio": 0.0,
+            "max_tile_rust": 0.0,
             "smoke_ratio": 0.0,
             "leak_ratio": 0.0,
+            "used_vehicle_roi": False,
             "scuff_score": 0.0,
             "panel_mismatch_score": 0.0,
             "vehicle_type_guess": vehicle_type,
@@ -203,7 +360,92 @@ def _analyze_frames_local_cv(
             "rattle_detected": False,
         }
 
+    # Step 1: Run local COCO YOLOX object detection across up to 6 representative frames
+    detector = _get_yolox_detector()
+    sample_indices = (
+        sorted({int(i * (len(frames) - 1) / 5) for i in range(6)})
+        if len(frames) > 6
+        else list(range(len(frames)))
+    )
+    frame_boxes: Dict[int, Tuple[int, int, int, int]] = {}
+    type_votes: Dict[str, float] = {"two_wheeler": 0.0, "four_wheeler": 0.0}
+    best_type_conf: Dict[str, float] = {"two_wheeler": 0.0, "four_wheeler": 0.0}
+    best_class_label: Dict[str, str] = {}
+    detected_obj_best: Dict[str, float] = {}
+    other_obj_best: Dict[str, float] = {}
+    max_person_ratio = 0.0
+
+    if detector is not None:
+        for idx in sample_indices:
+            frame = frames[idx]
+            ih, iw = frame.shape[:2]
+            frame_area = max(1.0, float(ih * iw))
+            objs = detector.infer(frame)
+            veh_candidates: List[Tuple[float, Dict[str, Any]]] = []
+            for obj in objs:
+                grp = obj["group"]
+                sc = obj["score"]
+                x, y, bw, bh = obj["bbox"]
+                area_ratio = (bw * bh) / frame_area
+                cx = (x + bw / 2.0) / max(1.0, float(iw))
+                cy = (y + bh / 2.0) / max(1.0, float(ih))
+                center_bonus = max(0.55, 1.15 - (abs(cx - 0.5) + abs(cy - 0.5)) * 0.6)
+
+                if grp in ("four_wheeler", "two_wheeler"):
+                    # Prefer motorcycle/car over accidental background bicycle
+                    cls_weight = 0.72 if obj["label"] == "bicycle" else 1.0
+                    priority = sc * (area_ratio ** 0.45) * center_bonus * cls_weight
+                    veh_candidates.append((priority, obj))
+                elif grp == "person":
+                    max_person_ratio = max(max_person_ratio, area_ratio)
+                else:
+                    if sc >= 0.42:
+                        other_obj_best[obj["label"]] = max(other_obj_best.get(obj["label"], 0.0), sc)
+
+            if veh_candidates:
+                veh_candidates.sort(key=lambda item: item[0], reverse=True)
+                best_prio, best_obj = veh_candidates[0]
+                grp = best_obj["group"]
+                bx, by, bbw, bbh = best_obj["bbox"]
+                frame_boxes[idx] = (bx, by, bbw, bbh)
+                type_votes[grp] += best_prio
+                if best_obj["score"] > best_type_conf[grp]:
+                    best_type_conf[grp] = best_obj["score"]
+                    best_class_label[grp] = best_obj["label"]
+                lbl = best_obj["label"]
+                detected_obj_best[lbl] = max(detected_obj_best.get(lbl, 0.0), best_obj["score"])
+
+    detected_vehicle_type: Optional[str] = None
+    detected_class_label: Optional[str] = None
+    detection_confidence = 0.0
+    if frame_boxes:
+        if type_votes["four_wheeler"] >= type_votes["two_wheeler"] and type_votes["four_wheeler"] > 0:
+            detected_vehicle_type = "four_wheeler"
+        elif type_votes["two_wheeler"] > 0:
+            detected_vehicle_type = "two_wheeler"
+        if detected_vehicle_type:
+            detection_confidence = best_type_conf[detected_vehicle_type]
+            detected_class_label = best_class_label.get(detected_vehicle_type)
+
+    # Reject obvious non-vehicle scenes (coffee cup / desk / room / portrait with zero vehicle detections)
+    vehicle_detected = bool(frame_boxes) or (not other_obj_best and max_person_ratio < 0.28)
+    if frame_boxes:
+        detected_objects_list = [
+            f"{k} ({int(round(v * 100))}%)"
+            for k, v in sorted(detected_obj_best.items(), key=lambda kv: kv[1], reverse=True)[:4]
+        ]
+    else:
+        detected_objects_list = [
+            f"{k} ({int(round(v * 100))}%)"
+            for k, v in sorted(other_obj_best.items(), key=lambda kv: kv[1], reverse=True)[:4]
+        ]
+
+    effective_vehicle_type = detected_vehicle_type or vehicle_type
+
+    # Step 2: ROI-scoped condition checks (cropped to vehicle bounding box whenever detected)
     rust_ratios: List[float] = []
+    rust_lower_ratios: List[float] = []
+    max_tile_rust_vals: List[float] = []
     smoke_ratios: List[float] = []
     leak_ratios: List[float] = []
     scuff_scores: List[float] = []
@@ -211,37 +453,82 @@ def _analyze_frames_local_cv(
     brightness_vals: List[float] = []
     sharpness_vals: List[float] = []
     colors: List[str] = []
+    fallback_box = next(iter(frame_boxes.values()), None)
 
-    for frame in frames:
-        resized = cv2.resize(frame, (320, 240))
-        hsv = cv2.cvtColor(resized, cv2.COLOR_BGR2HSV)
-        gray = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
+    for idx, frame in enumerate(frames):
+        ih, iw = frame.shape[:2]
+        box = frame_boxes.get(idx) or (fallback_box if idx not in sample_indices else None)
+        if box is not None:
+            bx, by, bbw, bbh = box
+            crop = frame[max(0, by) : min(ih, by + bbh), max(0, bx) : min(iw, bx + bbw)]
+            roi = cv2.resize(crop if crop.size else frame, (320, 240))
+            has_roi = True
+        else:
+            roi = cv2.resize(frame, (320, 240))
+            has_roi = False
 
-        colors.append(_classify_hsv_color(resized))
+        hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+        gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+
+        colors.append(_classify_hsv_color(roi))
         brightness_vals.append(float(np.mean(hsv[:, :, 2])))
         sharpness_vals.append(float(cv2.Laplacian(gray, cv2.CV_64F).var()))
 
-        # Rust / iron-oxide hue range (H 4..20, strong saturation, mid-dark value)
+        # Rust / iron-oxide hue range (H 4..23, clear orange-brown saturation, mid-dark value)
         rust_mask = (
             (hsv[:, :, 0] >= 4)
-            & (hsv[:, :, 0] <= 20)
-            & (hsv[:, :, 1] >= 95)
+            & (hsv[:, :, 0] <= 23)
+            & (hsv[:, :, 1] >= 80)
             & (hsv[:, :, 2] >= 35)
-            & (hsv[:, :, 2] <= 175)
+            & (hsv[:, :, 2] <= 188)
         )
         rust_ratios.append(float(np.mean(rust_mask)))
 
-        # Diffuse bright low-saturation haze (smoke/steam plume)
-        smoke_mask = (hsv[:, :, 1] <= 24) & (hsv[:, :, 2] >= 205)
-        blur_diff = cv2.absdiff(gray, cv2.GaussianBlur(gray, (15, 15), 0))
+        # Interior lower-body rust density (catches wheel-arch / sill rust while avoiding side walls)
+        inner_lower = rust_mask[100:228, 32:288]
+        rust_lower_ratios.append(float(np.mean(inner_lower)) if inner_lower.size else 0.0)
+        tile_max = max(
+            (
+                float(np.mean(rust_mask[r0 : r0 + 40, c0 : c0 + 40]))
+                for r0 in range(100, 190, 20)
+                for c0 in range(32, 249, 20)
+            ),
+            default=0.0,
+        )
+        max_tile_rust_vals.append(tile_max)
+
+        # Diffuse bright low-saturation haze (smoke/steam plume); ignore upper sky strip when framed
+        full_resized = cv2.resize(frame, (320, 240))
+        fhsv = cv2.cvtColor(full_resized, cv2.COLOR_BGR2HSV)
+        fgray = cv2.cvtColor(full_resized, cv2.COLOR_BGR2GRAY)
+        y_start = 60 if has_roi else 0
+        smoke_zone_hsv = fhsv[y_start:, :, :]
+        smoke_zone_gray = fgray[y_start:, :]
+        smoke_mask = (smoke_zone_hsv[:, :, 1] <= 24) & (smoke_zone_hsv[:, :, 2] >= 205)
+        blur_diff = cv2.absdiff(smoke_zone_gray, cv2.GaussianBlur(smoke_zone_gray, (15, 15), 0))
         smooth_smoke_mask = smoke_mask & (blur_diff < 12)
         smoke_ratios.append(float(np.mean(smooth_smoke_mask)))
 
-        # Dark glossy fluid stain in bottom 30% of image (underbody leak)
-        bottom_gray = gray[int(240 * 0.70) :, :]
-        bottom_sat = hsv[int(240 * 0.70) :, :, 1]
-        leak_mask = (bottom_gray < 34) & (bottom_sat < 50)
-        leak_ratios.append(float(np.mean(leak_mask)))
+        # Dark glossy fluid stain below vehicle box (or bottom 30% in unboxed macro underbody views)
+        if has_roi:
+            bx, by, bbw, bbh = box
+            uy1 = max(0, by + bbh - max(10, int(bbh * 0.08)))
+            uy2 = min(ih, by + bbh + max(12, int(bbh * 0.10)))
+            ux1 = max(0, bx + int(bbw * 0.10))
+            ux2 = min(iw, bx + bbw - int(bbw * 0.10))
+            under = frame[uy1:uy2, ux1:ux2]
+            if under.size > 0:
+                ugray = cv2.cvtColor(under, cv2.COLOR_BGR2GRAY)
+                uhsv = cv2.cvtColor(under, cv2.COLOR_BGR2HSV)
+                leak_mask = (ugray < 26) & (uhsv[:, :, 1] < 45)
+                leak_ratios.append(float(np.mean(leak_mask)))
+            else:
+                leak_ratios.append(0.0)
+        else:
+            bottom_gray = gray[int(240 * 0.70) :, :]
+            bottom_sat = hsv[int(240 * 0.70) :, :, 1]
+            leak_mask = (bottom_gray < 34) & (bottom_sat < 50)
+            leak_ratios.append(float(np.mean(leak_mask)))
 
         # Dense irregular scratch / dent edge patches inside center body region
         center_gray = gray[45:195, 45:275]
@@ -295,17 +582,40 @@ def _analyze_frames_local_cv(
         elif audio_checked:
             engine_sound_status = "Normal steady engine/motor sound"
 
+    if not vehicle_detected:
+        body_style_guess = "No Vehicle Detected"
+    elif detected_class_label in ("bus", "truck"):
+        body_style_guess = "SUV / Van / Pickup"
+    elif detected_class_label == "car":
+        body_style_guess = "Car / Hatchback / Sedan / SUV"
+    elif detected_class_label in ("motorcycle", "bicycle"):
+        body_style_guess = "Scooter / Motorcycle"
+    else:
+        body_style_guess = (
+            "Scooter / Motorcycle" if effective_vehicle_type == "two_wheeler" else "Car / SUV"
+        )
+
     return {
+        "vehicle_detected": vehicle_detected,
+        "detected_vehicle_type": detected_vehicle_type,
+        "detected_class_label": detected_class_label,
+        "detection_confidence": detection_confidence,
+        "detected_objects": detected_objects_list,
         "dominant_color": dominant_color,
         "lighting_quality": lighting,
+        "avg_brightness": avg_brightness,
+        "avg_sharpness": avg_sharpness,
         "rust_ratio": float(np.percentile(rust_ratios, 85)),
+        "rust_lower_ratio": float(np.percentile(rust_lower_ratios, 85)),
+        "max_tile_rust": float(np.max(max_tile_rust_vals)) if max_tile_rust_vals else 0.0,
         "smoke_ratio": float(np.percentile(smoke_ratios, 85)),
         "temporal_plume": temporal_plume,
         "leak_ratio": float(np.percentile(leak_ratios, 85)),
+        "used_vehicle_roi": bool(frame_boxes),
         "scuff_score": float(np.percentile(scuff_scores, 85)),
         "panel_mismatch_score": float(hue_spread),
-        "vehicle_type_guess": vehicle_type,
-        "body_style_guess": "Scooter / Motorcycle" if vehicle_type == "two_wheeler" else "Car / SUV",
+        "vehicle_type_guess": effective_vehicle_type,
+        "body_style_guess": body_style_guess,
         "engine_sound_status": engine_sound_status,
         "audio_checked": audio_checked,
         "knock_detected": knock_detected,
@@ -324,18 +634,99 @@ def _build_findings_from_metrics(
     odometer_hint: Optional[str] = None,
 ) -> ScanResult:
     """Translate CV + audio metrics into buyer-friendly damaged parts & Do-Not-Buy alerts."""
+    detected_vt = metrics.get("detected_vehicle_type")
+    effective_vehicle_type = detected_vt or vehicle_type
+    auto_corrected = bool(detected_vt and detected_vt != vehicle_type)
+    vehicle_detected = bool(metrics.get("vehicle_detected", True))
+    is_two_wheeler = effective_vehicle_type == "two_wheeler"
+
+    clean_plate = plate_hint.upper().strip() if plate_hint else None
+    state_hint = None
+    if clean_plate:
+        m = re.match(r"^([A-Z]{2})", re.sub(r"[^A-Z0-9]", "", clean_plate))
+        if m and m.group(1) in INDIAN_STATE_CODES:
+            state_hint = f"{m.group(1)} ({INDIAN_STATE_CODES[m.group(1)]})"
+
+    analysis_metrics = {
+        "vehicle_detected": vehicle_detected,
+        "detected_objects": metrics.get("detected_objects", []),
+        "detection_confidence_pct": int(round(float(metrics.get("detection_confidence", 0.0)) * 100)),
+        "sharpness_score": round(float(metrics.get("avg_sharpness", 0.0)), 1),
+        "brightness_score": round(float(metrics.get("avg_brightness", 0.0)), 1),
+        "rust_peak_tile_pct": round(float(metrics.get("max_tile_rust", 0.0)) * 100, 1),
+        "rust_lower_pct": round(float(metrics.get("rust_lower_ratio", 0.0)) * 100, 1),
+        "smoke_haze_pct": round(float(metrics.get("smoke_ratio", 0.0)) * 100, 1),
+        "underbody_stain_pct": round(float(metrics.get("leak_ratio", 0.0)) * 100, 1),
+        "paint_hue_spread_deg": round(float(metrics.get("panel_mismatch_score", 0.0)), 1),
+        "roi_cropped": bool(metrics.get("used_vehicle_roi")),
+    }
+
+    if not vehicle_detected:
+        objs_str = ", ".join(metrics.get("detected_objects", [])) or "non-vehicle background"
+        details = DetectedVehicleDetails(
+            vehicle_type_guess="No Vehicle Detected",
+            body_style_guess="No Vehicle Detected",
+            dominant_color="Unknown",
+            registration_plate_hint=clean_plate,
+            state_rto_hint=state_hint,
+            odometer_hint=odometer_hint or None,
+            lighting_quality=metrics["lighting_quality"],
+            frames_analyzed=frames_count,
+            audio_checked=bool(metrics["audio_checked"]),
+            engine_sound_status=metrics["engine_sound_status"],
+            notes=[
+                f"Detected non-vehicle objects ({objs_str}) — skipped vehicle defect scoring.",
+                "Retake clearly framing the car or 2-wheeler in daylight.",
+            ],
+        )
+        return ScanResult(
+            scan_id=str(uuid.uuid4())[:10],
+            engine_used="local_cv",
+            overall_condition_score=0,
+            vehicle_detected=False,
+            requested_vehicle_type=vehicle_type,  # type: ignore[arg-type]
+            detected_vehicle_type=None,
+            vehicle_type_auto_corrected=False,
+            detection_confidence=0.0,
+            detected_objects=metrics.get("detected_objects", []),
+            analysis_metrics=analysis_metrics,
+            has_major_problem=False,
+            do_not_buy_alert=False,
+            do_not_buy_reasons=[],
+            summary_text=(
+                f"No car, scooter, or bike detected in uploaded photos/video "
+                f"(spotted {objs_str}). Please capture clear photos/video of the vehicle."
+            ),
+            vehicle_details=details,
+            damaged_parts=[],
+            total_scan_repair_inr=0,
+            keyframe_thumbnails=thumbnails,
+        )
+
     damaged_parts: List[DamagedPart] = []
     do_not_buy_reasons: List[str] = []
-    is_two_wheeler = vehicle_type == "two_wheeler"
 
     rust_ratio = metrics["rust_ratio"]
+    rust_lower = metrics.get("rust_lower_ratio", 0.0)
+    max_tile_rust = metrics.get("max_tile_rust", 0.0)
     smoke_ratio = metrics["smoke_ratio"]
     leak_ratio = metrics["leak_ratio"]
     scuff_score = metrics["scuff_score"]
     panel_mismatch = metrics["panel_mismatch_score"]
+    used_roi = bool(metrics.get("used_vehicle_roi"))
 
-    # 1. Rust / Structural Corrosion
-    if rust_ratio >= 0.14:
+    # 1. Rust / Structural Corrosion (cluster-verified inside real vehicle ROI; full-frame for macro close-ups)
+    is_major_rust = (
+        (max_tile_rust >= 0.55 and rust_lower >= 0.10)
+        if used_roi
+        else (rust_ratio >= 0.14)
+    )
+    is_minor_rust = (
+        (max_tile_rust >= 0.28 and rust_lower >= 0.025)
+        if used_roi
+        else (rust_ratio >= 0.05)
+    )
+    if is_major_rust:
         repair = 12000 if is_two_wheeler else 35000
         damaged_parts.append(
             DamagedPart(
@@ -352,18 +743,18 @@ def _build_findings_from_metrics(
         do_not_buy_reasons.append(
             "Heavy rust spotted on frame or lower body panels — could be flood-damaged or structurally unsafe."
         )
-    elif rust_ratio >= 0.05:
-        repair = 2200 if is_two_wheeler else 6500
+    elif is_minor_rust:
+        repair = 2500 if is_two_wheeler else 7500
         damaged_parts.append(
             DamagedPart(
                 id="scan_rust_minor",
                 part="exhaust_sills",
                 label="Lower Body / Exhaust Area",
                 severity="minor",
-                issue="Surface rust spots visible on outer metal or silencer area.",
+                issue="Surface rust spots visible on wheel arch, sill, or silencer area.",
                 estimated_repair_inr=repair,
                 source="auto_scan",
-                confidence=0.72,
+                confidence=0.76,
             )
         )
 
@@ -387,7 +778,9 @@ def _build_findings_from_metrics(
         )
 
     # 3. Underbody Oil / Coolant Leak
-    if leak_ratio >= 0.18:
+    leak_major_thresh = 0.25 if used_roi else 0.18
+    leak_minor_thresh = 0.12 if used_roi else 0.08
+    if leak_ratio >= leak_major_thresh:
         repair = 6500 if is_two_wheeler else 22000
         damaged_parts.append(
             DamagedPart(
@@ -404,7 +797,7 @@ def _build_findings_from_metrics(
         do_not_buy_reasons.append(
             "Major fluid or engine oil leak visible underneath — risky engine/gearbox seal damage."
         )
-    elif leak_ratio >= 0.08:
+    elif leak_ratio >= leak_minor_thresh:
         repair = 1800 if is_two_wheeler else 4800
         damaged_parts.append(
             DamagedPart(
@@ -435,8 +828,9 @@ def _build_findings_from_metrics(
             )
         )
 
-    # 5. Surface Scuffs / Scratches
-    if scuff_score >= 0.19:
+    # 5. Surface Scuffs / Scratches (higher threshold inside real vehicle ROI to avoid grille/spokes noise)
+    scuff_thresh = 0.26 if used_roi else 0.19
+    if scuff_score >= scuff_thresh:
         repair = 1500 if is_two_wheeler else 5500
         damaged_parts.append(
             DamagedPart(
@@ -484,14 +878,6 @@ def _build_findings_from_metrics(
             )
         )
 
-    # Check user's optional text clues if provided alongside video
-    clean_plate = plate_hint.upper().strip() if plate_hint else None
-    state_hint = None
-    if clean_plate:
-        m = re.match(r"^([A-Z]{2})", re.sub(r"[^A-Z0-9]", "", clean_plate))
-        if m and m.group(1) in INDIAN_STATE_CODES:
-            state_hint = f"{m.group(1)} ({INDIAN_STATE_CODES[m.group(1)]})"
-
     has_major = any(p.severity == "major" for p in damaged_parts)
     minor_count = sum(1 for p in damaged_parts if p.severity == "minor")
     major_count = sum(1 for p in damaged_parts if p.severity == "major")
@@ -500,8 +886,15 @@ def _build_findings_from_metrics(
 
     notes = [
         f"Visual lighting: {metrics['lighting_quality']}",
-        "Analyzed completely free on your local Python scanner (no cloud fee).",
+        "Analyzed locally on Python OpenCV + YOLOX COCO detector (no cloud fee).",
     ]
+    if auto_corrected:
+        from_lbl = "2-Wheeler" if vehicle_type == "two_wheeler" else "4-Wheeler"
+        to_lbl = "4-Wheeler" if effective_vehicle_type == "four_wheeler" else "2-Wheeler"
+        notes.insert(
+            0,
+            f"Auto-corrected vehicle type from {from_lbl} to {to_lbl} based on uploaded media.",
+        )
     if user_notes.strip():
         notes.append(f"Your note: {user_notes.strip()}")
 
@@ -539,6 +932,13 @@ def _build_findings_from_metrics(
         scan_id=str(uuid.uuid4())[:10],
         engine_used="local_cv",
         overall_condition_score=score,
+        vehicle_detected=True,
+        requested_vehicle_type=vehicle_type,  # type: ignore[arg-type]
+        detected_vehicle_type=detected_vt,  # type: ignore[arg-type]
+        vehicle_type_auto_corrected=auto_corrected,
+        detection_confidence=round(float(metrics.get("detection_confidence", 0.0)), 2),
+        detected_objects=metrics.get("detected_objects", []),
+        analysis_metrics=analysis_metrics,
         has_major_problem=has_major,
         do_not_buy_alert=has_major,
         do_not_buy_reasons=do_not_buy_reasons,
@@ -567,12 +967,13 @@ async def _optional_gemini_boost(
         {
             "type": "text",
             "text": (
-                f"You are helping an everyday Indian buyer check a used {vehicle_type} ({fuel_type}). "
+                f"You are helping an everyday Indian buyer check what looks like a {vehicle_type} ({fuel_type}), "
+                "but verify carefully from the photos/frames whether it is actually a two_wheeler, four_wheeler, or not a vehicle at all. "
                 f"Explain everything in very simple, jargon-free buyer language in language code '{language}'. "
-                "Inspect these video frames carefully. Extract all visible vehicle details (probable make/model, "
-                "body type, color, visible number plate/state, odometer if shown) and list any damaged parts "
+                "Inspect these video frames carefully. Extract all visible vehicle details (detected_vehicle_type, "
+                "body_style_guess, color, visible number plate/state, odometer if shown) and list any damaged parts "
                 "(dents, scratches, rust, cracked lights, bald tires, leaks, smoke). "
-                "Set has_major_problem=true and do_not_buy=true if you see severe structural/accident damage, "
+                "Set has_major_problem=true if you see severe structural/accident damage, "
                 "heavy exhaust smoke, severe rust, or flood clues."
             ),
         }
@@ -594,6 +995,8 @@ async def _optional_gemini_boost(
     schema = {
         "type": "object",
         "properties": {
+            "vehicle_detected": {"type": "boolean"},
+            "detected_vehicle_type": {"type": "string", "enum": ["two_wheeler", "four_wheeler", "unknown"]},
             "body_style_guess": {"type": "string"},
             "dominant_color": {"type": "string"},
             "registration_plate_hint": {"type": "string"},
@@ -679,6 +1082,13 @@ async def _optional_gemini_boost(
             existing_keys.add(part_key)
 
     details = base_result.vehicle_details
+    ai_vt = parsed.get("detected_vehicle_type")
+    final_vt = base_result.detected_vehicle_type or vehicle_type
+    if ai_vt in ("two_wheeler", "four_wheeler"):
+        final_vt = ai_vt
+        details.vehicle_type_guess = (
+            "2-Wheeler (Scooter / Bike)" if ai_vt == "two_wheeler" else "4-Wheeler (Car / SUV)"
+        )
     if parsed.get("body_style_guess"):
         details.body_style_guess = parsed["body_style_guess"]
     if parsed.get("dominant_color"):
@@ -689,6 +1099,7 @@ async def _optional_gemini_boost(
         details.odometer_hint = parsed["odometer_hint"]
     details.notes.append("Enriched with optional Gemini Vision analysis.")
 
+    ai_vehicle_detected = parsed.get("vehicle_detected", base_result.vehicle_detected)
     has_major = base_result.has_major_problem or bool(parsed.get("has_major_problem"))
     reasons = list(base_result.do_not_buy_reasons)
     if parsed.get("do_not_buy_reason") and parsed["do_not_buy_reason"] not in reasons:
@@ -698,12 +1109,19 @@ async def _optional_gemini_boost(
     total_repair = sum(p.estimated_repair_inr for p in merged_parts)
     major_cnt = sum(1 for p in merged_parts if p.severity == "major")
     minor_cnt = sum(1 for p in merged_parts if p.severity == "minor")
-    score = max(10, 100 - major_cnt * 38 - minor_cnt * 12)
+    score = max(10, 100 - major_cnt * 38 - minor_cnt * 12) if ai_vehicle_detected else 0
 
     return ScanResult(
         scan_id=base_result.scan_id,
         engine_used="local_cv_plus_gemini",
         overall_condition_score=score,
+        vehicle_detected=bool(ai_vehicle_detected),
+        requested_vehicle_type=base_result.requested_vehicle_type,
+        detected_vehicle_type=final_vt if ai_vt in ("two_wheeler", "four_wheeler") else base_result.detected_vehicle_type,
+        vehicle_type_auto_corrected=bool(ai_vehicle_detected and final_vt != vehicle_type),
+        detection_confidence=max(base_result.detection_confidence, 0.9 if ai_vt in ("two_wheeler", "four_wheeler") else 0.0),
+        detected_objects=base_result.detected_objects,
+        analysis_metrics=base_result.analysis_metrics,
         has_major_problem=has_major,
         do_not_buy_alert=has_major,
         do_not_buy_reasons=reasons,

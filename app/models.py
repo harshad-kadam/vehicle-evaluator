@@ -46,6 +46,13 @@ class ScanResult(BaseModel):
     scan_id: str
     engine_used: str = "local_cv"
     overall_condition_score: int = 100
+    vehicle_detected: bool = True
+    requested_vehicle_type: Optional[VehicleType] = None
+    detected_vehicle_type: Optional[VehicleType] = None
+    vehicle_type_auto_corrected: bool = False
+    detection_confidence: float = 0.0
+    detected_objects: List[str] = Field(default_factory=list)
+    analysis_metrics: Dict[str, Any] = Field(default_factory=dict)
     has_major_problem: bool = False
     do_not_buy_alert: bool = False
     do_not_buy_reasons: List[str] = Field(default_factory=list)

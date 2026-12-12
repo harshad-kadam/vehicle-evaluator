@@ -162,7 +162,19 @@
     "km_unit": "किमी",
     "sample_clean_name": "2022 Honda Activa 6G (नमुना)",
     "sample_minor_name": "2021 Bajaj Pulsar 150 (नमुना)",
-    "sample_bad_name": "2019 Maruti Swift (नमुना)"
+    "sample_bad_name": "2019 Maruti Swift (नमुना)",
+    "no_vehicle_banner_title": "फोटो / व्हिडिओमध्ये गाडी दिसली नाही",
+    "no_vehicle_banner_sub": "या फोटोंमध्ये कार, स्कूटर किंवा बाईक स्पष्ट दिसली नाही. कृपया उजेडात गाडीचे स्पष्ट फोटो किंवा व्हिडिओ घेऊन पुन्हा स्कॅन करा.",
+    "auto_switched_prefix": "गाडीचा प्रकार आपोआप बदलला:",
+    "auto_switched_to_4w": "फोटो/व्हिडिओमध्ये कार / चारचाकी आढळली — दुचाकीवरून आपोआप चारचाकी निवडले!",
+    "auto_switched_to_2w": "फोटो/व्हिडिओमध्ये बाईक / दुचाकी आढळली — चारचाकीवरून आपोआप दुचाकी निवडले!",
+    "scan_proof_title": "स्कॅनने काय तपासले (थेट पुरावा)",
+    "proof_detected_label": "ओळखलेल्या वस्तू",
+    "proof_clarity_label": "स्पष्टता / प्रकाश",
+    "proof_rust_label": "खालचा गंज पातळी",
+    "proof_leak_label": "खाली गळती डाग",
+    "proof_smoke_label": "धूर प्रमाण",
+    "proof_scope_note": "मोफत लोकल AI गाडीचा प्रकार (कार की बाईक), स्पष्टता, रंग, जास्त गंज, धूर, तेल गळती आणि इंजिन आवाज तपासते. डेंट व बंपर क्रॅक तपासणीसाठी वर मोफत Gemini Key जोडू शकता."
   },
   "verdicts": {
     "buy_title": "घेण्यास योग्य आहे",
@@ -452,6 +464,7 @@
     "Metallic chain / valve rattle detected": "धातूचा चेन / व्हॉल्व्ह खडखडाट आवाज आढळला",
     "Rough cold idle & metallic rattle": "कोल्ड स्टार्टवर खरखरीत व खडखड आवाज",
     "Steady idle, slight chain noise": "स्थिर आयडल, थोडा चेनचा आवाज",
-    "Smooth, quiet cold idle": "शांत आणि स्मूथ कोल्ड स्टार्ट"
+    "Smooth, quiet cold idle": "शांत आणि स्मूथ कोल्ड स्टार्ट",
+    "No Vehicle Detected": "गाडी आढळली नाही"
   }
 }

@@ -144,7 +144,9 @@ def localize_scan_result(scan: ScanResult, lang: str) -> ScanResult:
         if part_copy.severity == "major":
             localized_reasons.append(f"{part_copy.label}: {part_copy.issue}")
 
-    if scan.has_major_problem:
+    if not scan.vehicle_detected:
+        summary = locale.get("ui", {}).get("no_vehicle_banner_sub", scan.summary_text)
+    elif scan.has_major_problem:
         summary = scan_texts.get("summary_major", scan.summary_text)
     elif localized_parts:
         summary = scan_texts.get("summary_minor", scan.summary_text)

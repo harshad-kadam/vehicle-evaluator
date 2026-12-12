@@ -162,7 +162,19 @@
     "km_unit": "কিমি",
     "sample_clean_name": "2022 Honda Activa 6G (ডেমো)",
     "sample_minor_name": "2021 Bajaj Pulsar 150 (ডেমো)",
-    "sample_bad_name": "2019 Maruti Swift (ডেমো)"
+    "sample_bad_name": "2019 Maruti Swift (ডেমো)",
+    "no_vehicle_banner_title": "ছবি / ভিডিওতে কোনো গাড়ি পাওয়া যায়নি",
+    "no_vehicle_banner_sub": "এই ছবিতে গাড়ি, স্কুটার বা বাইক স্পষ্ট বোঝা যায়নি। দিনের আলোয় গাড়িটি পরিষ্কারভাবে দেখিয়ে আবার ছবি বা ভিডিও তুলুন।",
+    "auto_switched_prefix": "গাড়ির ধরন স্বয়ংক্রিয়ভাবে বদলানো হয়েছে:",
+    "auto_switched_to_4w": "আপনার ছবি/ভিডিওতে ৪-চাকার গাড়ি শনাক্ত হয়েছে — ২-চাকা থেকে ৪-চাকায় পরিবর্তন করা হয়েছে!",
+    "auto_switched_to_2w": "আপনার ছবি/ভিডিওতে ২-চাকার বাইক/স্কুটার শনাক্ত হয়েছে — ৪-চাকা থেকে ২-চাকায় পরিবর্তন করা হয়েছে!",
+    "scan_proof_title": "স্ক্যান যা যা যাচাই করেছে (লাইভ প্রমাণ)",
+    "proof_detected_label": "শনাক্তকৃত বস্তু",
+    "proof_clarity_label": "স্পষ্টতা / আলো",
+    "proof_rust_label": "নিচের জং স্তর",
+    "proof_leak_label": "নিচে তেলের দাগ",
+    "proof_smoke_label": "ধোঁয়ার মাত্রা",
+    "proof_scope_note": "বিনামূল্যের লোকাল AI গাড়ির ধরন (গাড়ি/বাইক), স্বচ্ছতা, রঙ, মরিচা, ধোঁয়া, নিচে তেল লিক ও ইঞ্জিনের শব্দ পরীক্ষা করে। ডেন্ট বা ক্র্যাক দেখতে উপরে ফ্রি Gemini Key দিতে পারেন।"
   },
   "verdicts": {
     "buy_title": "কেনার মতো ভালো গাড়ি",
@@ -452,6 +464,7 @@
     "Metallic chain / valve rattle detected": "ধাতব চেইন / ভালভের ঝনঝন শব্দ ধরা পড়েছে",
     "Rough cold idle & metallic rattle": "কোল্ড স্টার্টে কর্কশ ও ঝনঝন শব্দ",
     "Steady idle, slight chain noise": "স্থির আইডল, হালকা চেইনের শব্দ",
-    "Smooth, quiet cold idle": "মসৃণ ও শান্ত কোল্ড স্টার্ট"
+    "Smooth, quiet cold idle": "মসৃণ ও শান্ত কোল্ড স্টার্ট",
+    "No Vehicle Detected": "কোনো গাড়ি শনাক্ত হয়নি"
   }
 }

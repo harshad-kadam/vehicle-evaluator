@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 data/*.db
+data/models/
 .DS_Store
 node_modules/
 .env

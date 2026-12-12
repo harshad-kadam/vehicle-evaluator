@@ -162,7 +162,19 @@
     "km_unit": "km",
     "sample_clean_name": "2022 Honda Activa 6G (Sample)",
     "sample_minor_name": "2021 Bajaj Pulsar 150 (Sample)",
-    "sample_bad_name": "2019 Maruti Swift (Sample)"
+    "sample_bad_name": "2019 Maruti Swift (Sample)",
+    "no_vehicle_banner_title": "No Vehicle Detected in Photos / Video",
+    "no_vehicle_banner_sub": "Could not clearly spot a car, scooter, or bike in these frames. Retake daylight photos/video showing the vehicle clearly.",
+    "auto_switched_prefix": "Auto-switched vehicle type:",
+    "auto_switched_to_4w": "Car / 4-Wheeler detected in your media — switched from 2-Wheeler to 4-Wheeler!",
+    "auto_switched_to_2w": "Bike / 2-Wheeler detected in your media — switched from 4-Wheeler to 2-Wheeler!",
+    "scan_proof_title": "What the Scan Checked (Live Verification)",
+    "proof_detected_label": "Detected Objects",
+    "proof_clarity_label": "Sharpness / Light",
+    "proof_rust_label": "Lower Rust Peak",
+    "proof_leak_label": "Underbody Stain",
+    "proof_smoke_label": "Exhaust Haze",
+    "proof_scope_note": "Free local AI verifies vehicle class (Car vs Bike), framing, paint color, concentrated rust, heavy smoke, underbody fluid stains & engine sound. Add an optional free Gemini key above for dent/bumper-crack vision."
   },
   "verdicts": {
     "buy_title": "GOOD TO BUY",
@@ -452,6 +464,7 @@
     "Metallic chain / valve rattle detected": "Metallic chain / valve rattle detected",
     "Rough cold idle & metallic rattle": "Rough cold idle & metallic rattle",
     "Steady idle, slight chain noise": "Steady idle, slight chain noise",
-    "Smooth, quiet cold idle": "Smooth, quiet cold idle"
+    "Smooth, quiet cold idle": "Smooth, quiet cold idle",
+    "No Vehicle Detected": "No Vehicle Detected"
   }
 }

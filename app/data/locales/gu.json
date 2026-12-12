@@ -162,7 +162,19 @@
     "km_unit": "કિમી",
     "sample_clean_name": "2022 Honda Activa 6G (ડેમો)",
     "sample_minor_name": "2021 Bajaj Pulsar 150 (ડેમો)",
-    "sample_bad_name": "2019 Maruti Swift (ડેમો)"
+    "sample_bad_name": "2019 Maruti Swift (ડેમો)",
+    "no_vehicle_banner_title": "ફોટો / વિડિયોમાં કોઈ વાહન દેખાયું નથી",
+    "no_vehicle_banner_sub": "આ ફોટો કે વિડિયોમાં કાર, સ્કૂટર કે બાઇક સ્પષ્ટ દેખાયું નથી. મહેરબાની કરીને અજવાળામાં વાહન સ્પષ્ટ દેખાય તેવો ફોટો/વિડિયો લો.",
+    "auto_switched_prefix": "વાહનનો પ્રકાર આપમેળે બદલાયો:",
+    "auto_switched_to_4w": "તમારા ફોટો/વિડિયોમાં કાર / 4-વ્હીલર દેખાયું — 2-વ્હીલરમાંથી આપમેળે 4-વ્હીલર પસંદ કર્યું!",
+    "auto_switched_to_2w": "તમારા ફોટો/વિડિયોમાં બાઇક / 2-વ્હીલર દેખાયું — 4-વ્હીલરમાંથી આપમેળે 2-વ્હીલર પસંદ કર્યું!",
+    "scan_proof_title": "સ્કેને શું તપાસ્યું (લાઇવ પુરાવો)",
+    "proof_detected_label": "ઓળખાયેલ વસ્તુઓ",
+    "proof_clarity_label": "સ્પષ્ટતા / પ્રકાશ",
+    "proof_rust_label": "નીચેનો કાટ",
+    "proof_leak_label": "નીચે ઓઇલ ડાઘ",
+    "proof_smoke_label": "ધુમાડો પ્રમાણ",
+    "proof_scope_note": "મફત લોકલ AI વાહન પ્રકાર (કાર/બાઇક), સ્પષ્ટતા, રંગ, વધુ કાટ, ધુમાડો, ઓઇલ લીક અને એન્જિન અવાજ તપાસે છે. ડેન્ટ કે બમ્પર ક્રેક જોવા ઉપર ફ્રી Gemini Key ઉમેરી શકો છો."
   },
   "verdicts": {
     "buy_title": "ખરીદવા લાયક છે",
@@ -452,6 +464,7 @@
     "Metallic chain / valve rattle detected": "ધાતુની ચેઇન / વાલ્વ ખડખડાટ અવાજ મળ્યો",
     "Rough cold idle & metallic rattle": "કોલ્ડ સ્ટાર્ટ પર ખરબચડો અને ખડખડ અવાજ",
     "Steady idle, slight chain noise": "સ્થિર આઇડલ, થોડો ચેઇનનો અવાજ",
-    "Smooth, quiet cold idle": "શાંત અને સ્મૂધ કોલ્ડ સ્ટાર્ટ"
+    "Smooth, quiet cold idle": "શાંત અને સ્મૂધ કોલ્ડ સ્ટાર્ટ",
+    "No Vehicle Detected": "કોઈ વાહન મળ્યું નથી"
   }
 }
