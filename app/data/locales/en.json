@@ -125,7 +125,33 @@
     "link_watchouts_title": "Model-Specific Things to Check",
     "link_fair_range": "Est. Fair Price Range",
     "photo_tips": "Upload clear photos (front, sides, tyres, exhaust, underbody), a video, or BOTH together.",
-    "clear_media_btn": "Clear"
+    "clear_media_btn": "Clear",
+    "adjust_usage_title": "Adjust Your Usage & Fees",
+    "extra_buffer_label": "Extra Repair Buffer (₹)",
+    "rto_ins_label": "RTO + 1st Yr Insurance",
+    "purchase_label": "Purchase",
+    "fuel_label": "Fuel",
+    "service_label": "Service",
+    "year_col": "Year",
+    "running_col": "Running",
+    "resale_col": "Resale",
+    "net_cost_col": "Net Cost",
+    "open_btn": "Open",
+    "delete_btn": "Delete",
+    "listen_engine_btn": "Listen Engine (5s)",
+    "sound_checked_btn": "Sound Checked ✓",
+    "source_label": "Source",
+    "year_age_label": "Year / Age",
+    "odo_label": "Odometer",
+    "city_rto_label": "City / RTO",
+    "enter_below": "Enter below",
+    "fair_price_badge": "Fair Price",
+    "priced_high_badge": "Priced High",
+    "suspicious_low_badge": "Suspiciously Low",
+    "optional_note_ph": "Optional note...",
+    "scan_notes_ph": "e.g. slight dent on left door, cold start...",
+    "yrs_unit": "yrs",
+    "photos_word": "photo(s)"
   },
   "verdicts": {
     "buy_title": "GOOD TO BUY",
@@ -337,5 +363,126 @@
     "summary_major": "STOP: Major problem found during vehicle scan. Do NOT buy this vehicle unless a trusted mechanic proves otherwise.",
     "summary_minor": "Scan finished with minor wear items found. Continue stepwise checks and ask for this repair cost off the price.",
     "summary_clean": "Scan looks clean! No major rust, heavy smoke, or big leaks spotted. Continue with cold-start and test drive checks."
+  },
+  "manual_parts": {
+    "front_tire": {
+      "label": "Front / Rear Tire",
+      "issue": "Low tread or cracked tire rubber"
+    },
+    "front_fork": {
+      "label": "Front Fork Seal",
+      "issue": "Oil ring or leaky fork seal"
+    },
+    "body_panel": {
+      "label": "Side Panel / Fairing",
+      "issue": "Scratched or cracked body panel"
+    },
+    "chain_sprocket": {
+      "label": "Chain & Sprocket",
+      "issue": "Loose noisy chain or worn teeth"
+    },
+    "headlight": {
+      "label": "Headlight / Tail Lamp",
+      "issue": "Cracked lens or moisture inside"
+    },
+    "chassis_bend": {
+      "label": "Frame / Heavy Rust",
+      "issue": "Bent frame or deep chassis rust (major safety risk)"
+    },
+    "tires_set": {
+      "label": "Worn Tires",
+      "issue": "Bald tread or old cracked tires"
+    },
+    "bumper_dent": {
+      "label": "Bumper / Door Dent",
+      "issue": "Visible dent or deep bumper scrape"
+    },
+    "windshield_light": {
+      "label": "Glass / Headlight",
+      "issue": "Cracked windshield chip or hazy headlight"
+    },
+    "oil_leak": {
+      "label": "Under-Engine Leak",
+      "issue": "Active oil or coolant leak below engine"
+    },
+    "heavy_rust": {
+      "label": "Floor / Sill Rust",
+      "issue": "Deep rust under floor mats or sills (flood clue)"
+    },
+    "exhaust_smoke": {
+      "label": "Heavy Smoke",
+      "issue": "Thick white or blue smoke from exhaust"
+    }
+  },
+  "scan_details": {
+    "2-Wheeler (Scooter / Bike)": "2-Wheeler (Scooter / Bike)",
+    "4-Wheeler (Car / SUV)": "4-Wheeler (Car / SUV)",
+    "4-Wheeler (Hatchback / Car)": "4-Wheeler (Hatchback / Car)",
+    "2-Wheeler (Commuter Motorcycle)": "2-Wheeler (Commuter Motorcycle)",
+    "2-Wheeler (Scooter)": "2-Wheeler (Scooter)",
+    "4-Wheeler (Compact Car)": "4-Wheeler (Compact Car)",
+    "White": "White",
+    "Black": "Black",
+    "Silver / Grey": "Silver / Grey",
+    "Red": "Red",
+    "Orange / Brown": "Orange / Brown",
+    "Yellow / Gold": "Yellow / Gold",
+    "Green": "Green",
+    "Blue": "Blue",
+    "Maroon / Dark": "Maroon / Dark",
+    "Unknown": "Unknown",
+    "Clear & well lit": "Clear & well lit",
+    "Too dark — retake in daylight": "Too dark — retake in daylight",
+    "Blurry — hold phone steadier": "Blurry — hold phone steadier",
+    "No clear video frames": "No clear video frames",
+    "Not checked": "Not checked",
+    "Normal steady engine/motor sound": "Normal steady engine/motor sound",
+    "Knock / thumping sound detected": "Knock / thumping sound detected",
+    "Metallic chain / valve rattle detected": "Metallic chain / valve rattle detected",
+    "Rough cold idle & metallic rattle": "Rough cold idle & metallic rattle",
+    "Steady idle, slight chain noise": "Steady idle, slight chain noise",
+    "Smooth, quiet cold idle": "Smooth, quiet cold idle"
+  },
+  "link_texts": {
+    "summary_js_partial": "Extracted {vehicle} from {platform}. This site loads price & km dynamically in the browser — enter the listed Asking Price & Odometer below (or paste listing text) and apply to start your physical check!",
+    "summary_blocked": "Extracted {vehicle} from the link ({platform}). The site blocked automated reading or you are offline — paste listing text or enter Asking Price & Odometer below.",
+    "summary_full": "Analyzed {vehicle} from {platform}.",
+    "tip_truevalue_1": "True Value is an OEM-backed dealer — ask for their printed 376-point inspection sheet & True Value Warranty card.",
+    "tip_truevalue_2": "Confirm whether RC transfer and insurance are included in the quoted price or charged extra.",
+    "tip_truevalue_3": "Note: True Value pages load price/km dynamically in browser — verify exact asking price & odometer below.",
+    "tip_cars24_1": "Ask for the full Cars24 inspection report PDF & check tyre/clutch/AC ratings before booking.",
+    "tip_cars24_2": "Check if RC transfer fee & refurbishment fee are included or added at checkout.",
+    "tip_spinny_1": "Check Spinny's 200-point report for repainted panels and verify 1-year warranty exclusions (clutch/battery/wear).",
+    "tip_spinny_2": "Still do a cold start & speed-bump check during test drive.",
+    "tip_cardekho_1": "Check whether the seller is a direct owner or local dealer, and verify service history at an authorized workshop.",
+    "tip_carwale_1": "Verify if the listed price excludes RC transfer, insurance renewal, or dealer commission.",
+    "tip_olx_1": "Direct classifieds carry higher risk — never pay an advance token before meeting in daylight and checking RC + Chassis match.",
+    "tip_bikewale_1": "Check cold-start sound, fork oil seals, and chain/sprocket life in person before finalizing.",
+    "tip_bikedekho_1": "Confirm original RC, bank NOC (if financed), and two original keys from the seller.",
+    "tip_generic_1": "Verify seller identity, original RC, and physically match chassis/engine numbers before any token payment.",
+    "wo_cng_rc": "Check if CNG kit is factory S-CNG or aftermarket, and verify CNG endorsement + valid 3-year hydrotest on RC.",
+    "wo_eeco_doors": "Check rear sliding door rails/rollers and tailgate latch for heavy rattle or jammed tracks.",
+    "wo_eeco_diff": "Listen for rear differential / axle humming noise above 50 km/h (common on high-km Eecos).",
+    "wo_commercial_wear": "Check floor mat edges, rear arches, and white-plate history for hidden taxi/cargo commercial wear.",
+    "wo_suspension_rack": "Check front lower suspension arms & steering rack rattle over speed breakers.",
+    "wo_clutch_amt": "Test AMT/manual clutch smoothness in stop-and-go traffic (AMT actuator & clutch plate wear).",
+    "wo_dent_sills": "Inspect rear hatch & lower door sills for hidden dent repairs.",
+    "wo_ac_idle": "Check AC cooling efficiency at idle and clutch/compressor noise on hot afternoon stop-and-go.",
+    "wo_rust_lower": "Inspect lower radiator support, wheel wells, and door beadings for rust.",
+    "wo_steering_stiff": "Inspect steering return-to-center stiffness on turns.",
+    "wo_low_scrapes": "Check lower front bumper & exhaust mid-pipe for speed-breaker scrapes.",
+    "wo_odo_service": "Higher odometer tampering risk — cross-check authorized service history by VIN/chassis.",
+    "wo_diesel_turbo": "Verify turbo oil seals (no blue/black smoke under acceleration) & EGR/DPF health on diesel models.",
+    "wo_sunroof_leak": "Test sunroof drainage & motor operation for water leak stains on roof liner.",
+    "wo_ev_battery": "Verify remaining battery warranty, SOH / 100%-to-20% range test, and original charger.",
+    "wo_cvt_shudder": "Verify smooth CVT takeoff without belt/clutch judder on slow throttle or incline.",
+    "wo_fork_seals": "Inspect front fork oil seals, cone-set notch, and electric starter switch response.",
+    "wo_chain_sprocket": "Check chain sprocket teeth wear, rear shock oil leaks, and smoke on cold revving.",
+    "wo_timing_rattle": "Listen carefully for timing-chain / tappet rattle at cold start and inspect footpegs for crash bend.",
+    "wo_starter_sprag": "Test cold self-starter/sprag clutch engagement and check engine casing gaskets for seepage.",
+    "wo_generic_rc": "Verify physical Chassis & Engine number against RC before paying any booking amount.",
+    "wo_generic_drive": "Do a cold-start engine sound check and test drive over speed breakers.",
+    "wo_price_low": "Asking price is unusually low vs typical market range — check closely for flood/accident/taxi history or odometer rollback!",
+    "wo_price_high": "Asking price is above typical market range — bargain firmly using any repairs found."
   }
 }

@@ -17,65 +17,65 @@ from app.scanner import run_vehicle_scan
 
 CURRENT_YEAR = 2026
 
-PLATFORM_RULES: List[Tuple[str, str, List[str]]] = [
+PLATFORM_RULES: List[Tuple[str, str, List[Tuple[str, str]]]] = [
     (
         "marutisuzukitruevalue.com",
         "Maruti Suzuki True Value",
         [
-            "True Value is an OEM-backed dealer — ask for their printed 376-point inspection sheet & True Value Warranty card.",
-            "Confirm whether RC transfer and insurance are included in the quoted price or charged extra.",
-            "Note: True Value pages load price/km dynamically in browser — verify exact asking price & odometer below.",
+            ("tip_truevalue_1", "True Value is an OEM-backed dealer — ask for their printed 376-point inspection sheet & True Value Warranty card."),
+            ("tip_truevalue_2", "Confirm whether RC transfer and insurance are included in the quoted price or charged extra."),
+            ("tip_truevalue_3", "Note: True Value pages load price/km dynamically in browser — verify exact asking price & odometer below."),
         ],
     ),
     (
         "cars24.com",
         "Cars24",
         [
-            "Ask for the full Cars24 inspection report PDF & check tyre/clutch/AC ratings before booking.",
-            "Check if RC transfer fee & refurbishment fee are included or added at checkout.",
+            ("tip_cars24_1", "Ask for the full Cars24 inspection report PDF & check tyre/clutch/AC ratings before booking."),
+            ("tip_cars24_2", "Check if RC transfer fee & refurbishment fee are included or added at checkout."),
         ],
     ),
     (
         "spinny.com",
         "Spinny",
         [
-            "Check Spinny's 200-point report for repainted panels and verify 1-year warranty exclusions (clutch/battery/wear).",
-            "Still do a cold start & speed-bump check during test drive.",
+            ("tip_spinny_1", "Check Spinny's 200-point report for repainted panels and verify 1-year warranty exclusions (clutch/battery/wear)."),
+            ("tip_spinny_2", "Still do a cold start & speed-bump check during test drive."),
         ],
     ),
     (
         "cardekho.com",
         "CarDekho",
         [
-            "Check whether the seller is a direct owner or local dealer, and verify service history at an authorized workshop.",
+            ("tip_cardekho_1", "Check whether the seller is a direct owner or local dealer, and verify service history at an authorized workshop."),
         ],
     ),
     (
         "carwale.com",
         "CarWale",
         [
-            "Verify if the listed price excludes RC transfer, insurance renewal, or dealer commission.",
+            ("tip_carwale_1", "Verify if the listed price excludes RC transfer, insurance renewal, or dealer commission."),
         ],
     ),
     (
         "olx.in",
         "OLX India",
         [
-            "Direct classifieds carry higher risk — never pay an advance token before meeting in daylight and checking RC + Chassis match.",
+            ("tip_olx_1", "Direct classifieds carry higher risk — never pay an advance token before meeting in daylight and checking RC + Chassis match."),
         ],
     ),
     (
         "bikewale.com",
         "BikeWale",
         [
-            "Check cold-start sound, fork oil seals, and chain/sprocket life in person before finalizing.",
+            ("tip_bikewale_1", "Check cold-start sound, fork oil seals, and chain/sprocket life in person before finalizing."),
         ],
     ),
     (
         "bikedekho.com",
         "BikeDekho",
         [
-            "Confirm original RC, bank NOC (if financed), and two original keys from the seller.",
+            ("tip_bikedekho_1", "Confirm original RC, bank NOC (if financed), and two original keys from the seller."),
         ],
     ),
 ]
@@ -131,6 +131,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_petrol": 16.0,
         "mileage_cng": 26.5,
         "annual_service_inr": 5500,
+        "watchout_codes": ["wo_cng_rc", "wo_eeco_doors", "wo_eeco_diff", "wo_commercial_wear"],
         "watchouts": [
             "Check if CNG kit is factory S-CNG or aftermarket, and verify CNG endorsement + valid 3-year hydrotest on RC.",
             "Check rear sliding door rails/rollers and tailgate latch for heavy rattle or jammed tracks.",
@@ -150,6 +151,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_diesel": 22.0,
         "mileage_cng": 27.0,
         "annual_service_inr": 6500,
+        "watchout_codes": ["wo_suspension_rack", "wo_clutch_amt", "wo_dent_sills"],
         "watchouts": [
             "Check front lower suspension arms & steering rack rattle over speed breakers.",
             "Test AMT/manual clutch smoothness in stop-and-go traffic (AMT actuator & clutch plate wear).",
@@ -167,6 +169,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_petrol": 18.5,
         "mileage_cng": 28.0,
         "annual_service_inr": 5800,
+        "watchout_codes": ["wo_commercial_wear", "wo_ac_idle"],
         "watchouts": [
             "Very popular for CNG/cab use — verify 1st/2nd owner history and pedal rubber wear vs odometer.",
             "Check AC cooling at idle and clutch release bearing noise.",
@@ -183,6 +186,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_petrol": 19.5,
         "mileage_cng": 29.0,
         "annual_service_inr": 4800,
+        "watchout_codes": ["wo_ac_idle", "wo_rust_lower"],
         "watchouts": [
             "Check gear linkage slop (1st/reverse engagement) and AC cooling on hot afternoon idle.",
             "Inspect lower radiator support and wheel wells for rust.",
@@ -199,6 +203,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_petrol": 17.5,
         "mileage_cng": 26.5,
         "annual_service_inr": 7000,
+        "watchout_codes": ["wo_steering_stiff", "wo_low_scrapes"],
         "watchouts": [
             "Inspect steering return-to-center (known steering column stiffness on some older Balenos).",
             "Check CVT/AMT smoothness and underbody scraping on front bumper lip.",
@@ -216,6 +221,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_cng": 26.5,
         "mileage_diesel": 22.0,
         "annual_service_inr": 7000,
+        "watchout_codes": ["wo_commercial_wear", "wo_suspension_rack"],
         "watchouts": [
             "Heavily used in commercial fleet — verify private white-plate history from day 1 on mParivahan.",
             "Check rear suspension sag when loaded and clutch bite point.",
@@ -233,6 +239,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_cng": 24.0,
         "mileage_diesel": 20.0,
         "annual_service_inr": 8500,
+        "watchout_codes": ["wo_odo_service", "wo_ac_idle"],
         "watchouts": [
             "High odometer tampering risk on 7-seaters — cross-check Maruti authorized service history by VIN.",
             "Check 2nd/3rd row AC blower cooling and rear shock absorber leaks.",
@@ -249,6 +256,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_petrol": 15.5,
         "mileage_diesel": 19.5,
         "annual_service_inr": 8500,
+        "watchout_codes": ["wo_diesel_turbo", "wo_suspension_rack"],
         "watchouts": [
             "On older Diesel Brezza, verify turbo oil seals (no blue/black smoke under acceleration) & EGR/DPF health.",
             "Check front strut mounts over rough roads.",
@@ -265,6 +273,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_petrol": 13.5,
         "mileage_diesel": 17.5,
         "annual_service_inr": 11500,
+        "watchout_codes": ["wo_sunroof_leak", "wo_diesel_turbo"],
         "watchouts": [
             "Test panoramic sunroof drainage & motor operation (if equipped) for water leak stains on roof liner.",
             "Check clutch stiffness and injector/DPF warning lights on diesel variants.",
@@ -281,6 +290,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_petrol": 15.0,
         "mileage_diesel": 20.0,
         "annual_service_inr": 8000,
+        "watchout_codes": ["wo_suspension_rack", "wo_ac_idle"],
         "watchouts": [
             "Check steering rack play/clunk on uneven roads and AC cooling efficiency at standstill.",
             "Inspect alloy rims & low-profile tyres for sidewall bulges.",
@@ -297,6 +307,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_petrol": 16.0,
         "mileage_cng": 24.0,
         "annual_service_inr": 7200,
+        "watchout_codes": ["wo_ac_idle", "wo_clutch_amt"],
         "watchouts": [
             "Check AC compressor noise & cooling, plus clutch slave cylinder smoothness.",
         ],
@@ -313,6 +324,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_diesel": 18.5,
         "mileage_ev": 7.2,
         "annual_service_inr": 9000,
+        "watchout_codes": ["wo_ev_battery", "wo_suspension_rack"],
         "watchouts": [
             "Test infotainment screen, reverse camera, and all power windows for electrical glitches.",
             "For Nexon EV, verify battery SOH / 100%-to-20% range test and charging port pins.",
@@ -330,6 +342,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_cng": 25.0,
         "mileage_ev": 7.5,
         "annual_service_inr": 6500,
+        "watchout_codes": ["wo_rust_lower", "wo_ev_battery"],
         "watchouts": [
             "Check engine mount vibration at idle (3-cylinder petrol) and lower door beadings for rust.",
         ],
@@ -345,6 +358,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_petrol": 14.5,
         "mileage_diesel": 20.0,
         "annual_service_inr": 9500,
+        "watchout_codes": ["wo_low_scrapes", "wo_cvt_shudder"],
         "watchouts": [
             "Check lower front bumper & exhaust mid-pipe for speed-breaker scrapes (low ground clearance).",
             "For CVT automatic, verify smooth creep without judder on incline.",
@@ -361,6 +375,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "mileage_petrol": 10.0,
         "mileage_diesel": 13.0,
         "annual_service_inr": 13500,
+        "watchout_codes": ["wo_odo_service", "wo_commercial_wear", "wo_ac_idle"],
         "watchouts": [
             "Innovas commonly cross 2,00,000+ km — ALWAYS verify odometer against Toyota service records!",
             "Check steering rack play, rear AC cooling, and white-plate private history.",
@@ -376,6 +391,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "base_new_price": 90000,
         "mileage_petrol": 45.0,
         "annual_service_inr": 2600,
+        "watchout_codes": ["wo_cvt_shudder", "wo_rust_lower"],
         "watchouts": [
             "Check CVT belt/clutch shudder at slow takeoff and steering cone-set notch in center.",
             "Check under-floorboard frame & silencer bend for rust.",
@@ -391,6 +407,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "base_new_price": 92000,
         "mileage_petrol": 46.0,
         "annual_service_inr": 2700,
+        "watchout_codes": ["wo_fork_seals", "wo_cvt_shudder"],
         "watchouts": [
             "Check front telescopic fork oil seals and electric starter switch response.",
         ],
@@ -405,6 +422,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "base_new_price": 88000,
         "mileage_petrol": 60.0,
         "annual_service_inr": 2200,
+        "watchout_codes": ["wo_chain_sprocket", "wo_fork_seals"],
         "watchouts": [
             "Check chain sprocket teeth wear, rear shock oil leaks, and smoke on cold revving.",
         ],
@@ -419,6 +437,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "base_new_price": 135000,
         "mileage_petrol": 42.0,
         "annual_service_inr": 3600,
+        "watchout_codes": ["wo_timing_rattle", "wo_fork_seals"],
         "watchouts": [
             "Listen carefully for timing-chain / tappet rattle at cold start and check front fork seals.",
             "Inspect rear subframe & footpegs for crash bend marks.",
@@ -434,6 +453,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "base_new_price": 225000,
         "mileage_petrol": 32.0,
         "annual_service_inr": 5200,
+        "watchout_codes": ["wo_starter_sprag", "wo_fork_seals"],
         "watchouts": [
             "Check engine casing gasket & front fork seals for oil seepage and rim spokes for trueness.",
             "Test sprag/self-starter engagement when cold — weak battery or sprag clutch costs ₹4k–₹7k.",
@@ -449,6 +469,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "base_new_price": 155000,
         "mileage_ev": 28.0,
         "annual_service_inr": 1800,
+        "watchout_codes": ["wo_ev_battery"],
         "watchouts": [
             "Verify Ather app ownership transfer, remaining battery warranty, and original portable charger.",
             "Check belt tension/noise and tyre wear.",
@@ -464,6 +485,7 @@ MODEL_CATALOG: List[Dict[str, Any]] = [
         "base_new_price": 135000,
         "mileage_ev": 26.0,
         "annual_service_inr": 1800,
+        "watchout_codes": ["wo_ev_battery", "wo_fork_seals"],
         "watchouts": [
             "Test charging with original charger, inspect front fork & display screen, and confirm battery warranty transfer.",
         ],
@@ -508,16 +530,17 @@ def _is_safe_public_url(raw_url: str) -> Tuple[bool, str]:
     return True, ""
 
 
-def _detect_platform(host: str) -> Tuple[str, List[str]]:
+def _detect_platform(host: str) -> Tuple[str, List[str], List[str]]:
     h = host.lower()
-    for domain, name, tips in PLATFORM_RULES:
+    for domain, name, tip_pairs in PLATFORM_RULES:
         if domain in h:
-            return name, list(tips)
+            return name, [t[1] for t in tip_pairs], [t[0] for t in tip_pairs]
     return (
         host or "Used Vehicle Listing",
         [
             "Verify seller identity, original RC, and physically match chassis/engine numbers before any token payment.",
         ],
+        ["tip_generic_1"],
     )
 
 
@@ -725,7 +748,7 @@ def analyze_listing_from_parts(
 ) -> LinkAnalysisResult:
     """Parse listing metadata from URL path, HTML/JSON-LD, and optional pasted text."""
     parsed = urlparse(url.strip())
-    platform_name, platform_tips = _detect_platform(parsed.netloc)
+    platform_name, platform_tips, tip_codes = _detect_platform(parsed.netloc)
     listing_id = _extract_listing_id(parsed.path)
 
     meta = _parse_html_metadata(html) if html else {
@@ -804,6 +827,7 @@ def analyze_listing_from_parts(
     suggested_mileage = 16.0
     suggested_service = 7500
     watchouts: List[str] = []
+    watchout_codes: List[str] = []
     fair_min = None
     fair_max = None
 
@@ -815,6 +839,7 @@ def analyze_listing_from_parts(
         fuel_type = fuel_type or profile["default_fuel"]
         suggested_service = profile["annual_service_inr"]
         watchouts = list(profile["watchouts"])
+        watchout_codes = list(profile.get("watchout_codes", []))
         if fuel_type == "cng":
             suggested_mileage = profile.get("mileage_cng", 25.0)
         elif fuel_type == "diesel":
@@ -832,6 +857,7 @@ def analyze_listing_from_parts(
             suggested_mileage = 45.0
             suggested_service = 3200
         fuel_type = fuel_type or "petrol"
+        watchout_codes = ["wo_generic_rc", "wo_generic_drive"]
         watchouts = [
             "Verify physical Chassis & Engine number against RC before paying any booking amount.",
             "Do a cold-start engine sound check and test drive over speed breakers.",
@@ -849,12 +875,14 @@ def analyze_listing_from_parts(
     if asking_price and fair_min and fair_max:
         if asking_price < int(fair_min * 0.78):
             price_verdict = "suspiciously_low"
+            watchout_codes.insert(0, "wo_price_low")
             watchouts.insert(
                 0,
                 f"Asking price ₹{asking_price:,} is unusually low vs typical ₹{fair_min:,}–₹{fair_max:,} — check closely for flood/accident/taxi history or odometer rollback!",
             )
         elif asking_price > int(fair_max * 1.05):
             price_verdict = "high"
+            watchout_codes.insert(0, "wo_price_high")
             watchouts.insert(
                 0,
                 f"Asking price ₹{asking_price:,} is above typical market range (₹{fair_min:,}–₹{fair_max:,}) — bargain firmly.",
@@ -907,6 +935,8 @@ def analyze_listing_from_parts(
         summary_text=summary,
         platform_tips=platform_tips,
         model_watchouts=watchouts,
+        tip_codes=tip_codes,
+        watchout_codes=watchout_codes,
         photo_scan=photo_scan,
         needs_manual_price_km=needs_manual,
     )

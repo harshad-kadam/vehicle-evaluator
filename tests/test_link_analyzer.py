@@ -1,3 +1,4 @@
+from app.data.i18n import SUPPORTED_LANGUAGES, localize_link_result
 from app.link_analyzer import _is_safe_public_url, analyze_listing_from_parts
 
 
@@ -20,6 +21,12 @@ def test_true_value_eeco_solapur_slug_analysis():
     assert res.estimated_fair_max_inr is not None
     assert res.needs_manual_price_km is True
     assert any("CNG" in w for w in res.model_watchouts)
+    for lang in SUPPORTED_LANGUAGES:
+        loc = localize_link_result(res, lang)
+        if lang != "en":
+            assert loc.summary_text != res.summary_text
+            assert loc.platform_tips != res.platform_tips
+            assert loc.model_watchouts != res.model_watchouts
 
 
 def test_true_value_link_with_pasted_listing_text():

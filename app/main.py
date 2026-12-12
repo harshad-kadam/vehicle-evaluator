@@ -10,7 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.data.i18n import get_localized_bundle, localize_scan_result
+from app.data.i18n import get_localized_bundle, localize_link_result, localize_scan_result
 from app.database import delete_inspection, get_inspection, init_db, list_inspections, save_inspection
 from app.link_analyzer import analyze_listing_url
 from app.models import (
@@ -141,7 +141,7 @@ async def analyze_link_endpoint(
         raise HTTPException(status_code=400, detail=result.summary_text)
     if result.photo_scan:
         result.photo_scan = localize_scan_result(result.photo_scan, payload.language)
-    return result
+    return localize_link_result(result, payload.language)
 
 
 @app.post("/api/calculate", response_model=TCOBreakdown)

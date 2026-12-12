@@ -7,7 +7,7 @@ from typing import Any, Dict, List
 
 from app.data.checklists import CHECKLIST_STEPS, PHASES
 from app.data.presets import VEHICLE_PRESETS
-from app.models import ScanResult
+from app.models import LinkAnalysisResult, ScanResult
 
 LOCALES_DIR = Path(__file__).resolve().parent / "locales"
 SUPPORTED_LANGUAGES = ["en", "hi", "mr", "ta", "te", "kn", "bn", "gu"]
@@ -80,6 +80,9 @@ def get_localized_bundle(lang: str) -> Dict[str, Any]:
         "ui": ui,
         "verdicts": locale.get("verdicts", en_locale["verdicts"]),
         "scan_texts": locale.get("scan_texts", en_locale.get("scan_texts", {})),
+        "manual_parts": locale.get("manual_parts", en_locale.get("manual_parts", {})),
+        "scan_details": locale.get("scan_details", en_locale.get("scan_details", {})),
+        "link_texts": locale.get("link_texts", en_locale.get("link_texts", {})),
         "phases": phases_out,
         "steps": steps_out,
         "presets": presets_out,
@@ -96,16 +99,32 @@ PART_LOCALE_KEY_MAP = {
 
 def localize_scan_result(scan: ScanResult, lang: str) -> ScanResult:
     """Translate local CV / sample scan messages into the buyer's selected language."""
+    det = scan.vehicle_details.model_copy()
+    if not det.canonical_details:
+        vtype_canon = (
+            "2-Wheeler (Scooter / Bike)"
+            if "2-Wheeler" in det.vehicle_type_guess
+            else "4-Wheeler (Car / SUV)"
+            if "4-Wheeler" in det.vehicle_type_guess
+            else det.vehicle_type_guess
+        )
+        det.canonical_details = {
+            "vehicle_type_guess": vtype_canon,
+            "dominant_color": det.dominant_color,
+            "lighting_quality": det.lighting_quality,
+            "engine_sound_status": det.engine_sound_status,
+        }
+
     if lang == "en" or lang not in SUPPORTED_LANGUAGES:
-        return scan
+        return scan.model_copy(update={"vehicle_details": det})
     if scan.engine_used == "local_cv_plus_gemini":
-        return scan
+        return scan.model_copy(update={"vehicle_details": det})
 
     locale = load_locale(lang)
     scan_texts = locale.get("scan_texts", {})
     steps_texts = locale.get("steps", {})
     if not scan_texts:
-        return scan
+        return scan.model_copy(update={"vehicle_details": det})
 
     localized_parts = []
     localized_reasons: List[str] = []
@@ -133,10 +152,60 @@ def localize_scan_result(scan: ScanResult, lang: str) -> ScanResult:
     else:
         summary = scan_texts.get("summary_clean", scan.summary_text)
 
+    det_map = locale.get("scan_details", {})
+    c = det.canonical_details
+    if c.get("vehicle_type_guess") in det_map:
+        det.vehicle_type_guess = det_map[c["vehicle_type_guess"]]
+    if c.get("dominant_color") in det_map:
+        det.dominant_color = det_map[c["dominant_color"]]
+    if c.get("lighting_quality") in det_map:
+        det.lighting_quality = det_map[c["lighting_quality"]]
+    if c.get("engine_sound_status") in det_map:
+        det.engine_sound_status = det_map[c["engine_sound_status"]]
+
     return scan.model_copy(
         update={
+            "vehicle_details": det,
             "damaged_parts": localized_parts,
             "do_not_buy_reasons": localized_reasons or scan.do_not_buy_reasons,
             "summary_text": summary,
+        }
+    )
+
+
+def localize_link_result(res: LinkAnalysisResult, lang: str) -> LinkAnalysisResult:
+    """Translate website link analysis tips, watchouts, and summary into target language."""
+    if lang == "en" or lang not in SUPPORTED_LANGUAGES:
+        return res
+
+    locale = load_locale(lang)
+    lt = locale.get("link_texts", {})
+    if not lt:
+        return res
+
+    vehicle_label = res.vehicle_name or res.platform_name
+    if res.fetch_status == "js_rendered_partial" and res.needs_manual_price_km:
+        tmpl = lt.get("summary_js_partial")
+    elif res.fetch_status == "blocked_or_offline_partial":
+        tmpl = lt.get("summary_blocked")
+    else:
+        tmpl = lt.get("summary_full")
+
+    summary = (
+        tmpl.format(vehicle=vehicle_label, platform=res.platform_name)
+        if tmpl
+        else res.summary_text
+    )
+
+    tips = [lt.get(code, orig) for code, orig in zip(res.tip_codes, res.platform_tips)] or res.platform_tips
+    watchouts = [
+        lt.get(code, orig) for code, orig in zip(res.watchout_codes, res.model_watchouts)
+    ] or res.model_watchouts
+
+    return res.model_copy(
+        update={
+            "summary_text": summary,
+            "platform_tips": tips,
+            "model_watchouts": watchouts,
         }
     )

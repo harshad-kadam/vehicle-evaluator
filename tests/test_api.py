@@ -28,6 +28,7 @@ def test_health_and_pwa_assets(client: TestClient):
 
 
 def test_config_all_8_languages_and_paperwork_at_end(client: TestClient):
+    en_data = client.get("/api/config?lang=en").json()
     for lang in SUPPORTED_LANGUAGES:
         resp = client.get(f"/api/config?lang={lang}")
         assert resp.status_code == 200
@@ -41,6 +42,15 @@ def test_config_all_8_languages_and_paperwork_at_end(client: TestClient):
         assert len(data["steps"]) == 24
         assert len(data["presets"]) == 7
         assert len(data["ui"]["transfer_steps"]) == 6
+        assert set(data["ui"].keys()) == set(en_data["ui"].keys())
+        assert set(data["manual_parts"].keys()) == set(en_data["manual_parts"].keys())
+        assert set(data["scan_details"].keys()) == set(en_data["scan_details"].keys())
+        assert set(data["link_texts"].keys()) == set(en_data["link_texts"].keys())
+        if lang != "en":
+            assert data["ui"]["adjust_usage_title"] != en_data["ui"]["adjust_usage_title"]
+            assert data["manual_parts"]["tires_set"]["label"] != en_data["manual_parts"]["tires_set"]["label"]
+            assert data["scan_details"]["Silver / Grey"] != en_data["scan_details"]["Silver / Grey"]
+            assert data["link_texts"]["summary_full"] != en_data["link_texts"]["summary_full"]
 
 
 def test_scan_analyze_endpoint_and_sample_endpoint(client: TestClient):
@@ -62,12 +72,16 @@ def test_scan_analyze_endpoint_and_sample_endpoint(client: TestClient):
     body = resp.json()
     assert body["vehicle_details"]["state_rto_hint"] == "MH (Maharashtra)"
     assert body["vehicle_details"]["frames_analyzed"] == 1
+    assert body["vehicle_details"]["dominant_color"] == "सिल्वर / ग्रे"
+    assert body["vehicle_details"]["canonical_details"]["dominant_color"] == "Silver / Grey"
 
     sample = client.get("/api/scan/sample/bad_car_smoke_rust?lang=hi")
     assert sample.status_code == 200
     sbody = sample.json()
     assert sbody["do_not_buy_alert"] is True
     assert "रुकें" in sbody["summary_text"]
+    assert sbody["vehicle_details"]["dominant_color"] == "सिल्वर / ग्रे"
+    assert sbody["vehicle_details"]["canonical_details"]["dominant_color"] == "Silver / Grey"
 
 
 def test_calculate_and_sqlite_inspection_crud(client: TestClient):
@@ -154,3 +168,16 @@ def test_link_analyze_endpoint_validation_and_live_parsing(client: TestClient, m
     assert body["city"] == "Solapur"
     assert body["asking_price_inr"] == 390000
     assert body["fuel_type"] == "cng"
+
+    mr_ok = client.post(
+        "/api/link/analyze",
+        json={
+            "url": "https://www.marutisuzukitruevalue.com/buy-car/eeco-in-solapur-2019/b26020147230",
+            "pasted_text": "₹ 3.90 Lakh · 51,000 km · CNG",
+            "language": "mr",
+        },
+    )
+    assert mr_ok.status_code == 200
+    mr_body = mr_ok.json()
+    assert mr_body["summary_text"] != body["summary_text"]
+    assert mr_body["model_watchouts"] != body["model_watchouts"]

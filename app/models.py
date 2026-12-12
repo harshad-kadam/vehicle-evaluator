@@ -37,6 +37,7 @@ class DetectedVehicleDetails(BaseModel):
     audio_checked: bool = False
     engine_sound_status: str = "Not checked"
     notes: List[str] = Field(default_factory=list)
+    canonical_details: Dict[str, str] = Field(default_factory=dict)
 
 
 class ScanResult(BaseModel):
@@ -174,6 +175,8 @@ class LinkAnalysisResult(BaseModel):
     summary_text: str = ""
     platform_tips: List[str] = Field(default_factory=list)
     model_watchouts: List[str] = Field(default_factory=list)
+    tip_codes: List[str] = Field(default_factory=list)
+    watchout_codes: List[str] = Field(default_factory=list)
     photo_scan: Optional[ScanResult] = None
     needs_manual_price_km: bool = False
 

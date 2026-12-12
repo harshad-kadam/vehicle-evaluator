@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = "gaadicheck_active_v1";
   const SAVED_KEY = "gaadicheck_saved_v1";
-  const LOCALE_CACHE_PREFIX = "gaadicheck_locale_v1_";
+  const LOCALE_CACHE_PREFIX = "gaadicheck_locale_v2_";
 
   const MANUAL_PARTS = {
     two_wheeler: [
@@ -124,7 +124,7 @@
 
   async function loadConfig(lang) {
     try {
-      const res = await fetch(`/api/config?lang=${encodeURIComponent(lang)}`);
+      const res = await fetch(`/api/config?lang=${encodeURIComponent(lang)}`, { cache: "no-store" });
       if (res.ok) {
         config = await res.json();
         try {
@@ -534,9 +534,11 @@
     const manualPartChips = manualList
       .map((item) => {
         const isTagged = taggedParts.some((p) => p.part === item.part);
+        const locPart = (config && config.manual_parts && config.manual_parts[item.part]) || {};
+        const label = locPart.label || item.label;
         return `<button type="button" class="part-chip ${isTagged ? "tagged" : ""}" data-manual-part="${esc(
           item.part
-        )}">${isTagged ? "✓ " : "+ "}${esc(item.label)} (${formatINR(item.repair)})</button>`;
+        )}">${isTagged ? "✓ " : "+ "}${esc(label)} (${formatINR(item.repair)})</button>`;
       })
       .join("");
 
@@ -550,7 +552,9 @@
     }
     if (pendingMedia.imageFiles.length) {
       mediaBadges.push(
-        `<span class="media-pill">📸 ${pendingMedia.imageFiles.length} photo(s) <button type="button" class="pill-x" id="btn-clear-photos">${esc(
+        `<span class="media-pill">📸 ${pendingMedia.imageFiles.length} ${esc(
+          ui("photos_word", "photo(s)")
+        )} <button type="button" class="pill-x" id="btn-clear-photos">${esc(
           ui("clear_media_btn")
         )}</button></span>`
       );
@@ -582,11 +586,11 @@
           : "";
       const priceBadgeText =
         la.price_verdict === "fair"
-          ? "Fair Price"
+          ? ui("fair_price_badge", "Fair Price")
           : la.price_verdict === "high"
-          ? "Priced High"
+          ? ui("priced_high_badge", "Priced High")
           : la.price_verdict === "suspiciously_low"
-          ? "Suspiciously Low"
+          ? ui("suspicious_low_badge", "Suspiciously Low")
           : "";
 
       linkResultHtml = `
@@ -603,20 +607,24 @@
           </div>
           <p style="margin:6px 0;font-size:13px">${esc(la.summary_text)}</p>
           <div class="details-grid" style="margin:8px 0">
-            <div class="detail-item"><span>Source</span><strong>${esc(la.platform_name)}</strong></div>
-            <div class="detail-item"><span>Year / Age</span><strong>${
-              la.year ? `${la.year} (${la.vehicle_age_years} yrs)` : "—"
+            <div class="detail-item"><span>${esc(ui("source_label", "Source"))}</span><strong>${esc(
+        la.platform_name
+      )}</strong></div>
+            <div class="detail-item"><span>${esc(ui("year_age_label", "Year / Age"))}</span><strong>${
+              la.year ? `${la.year} (${la.vehicle_age_years} ${esc(ui("yrs_unit", "yrs"))})` : "—"
             }</strong></div>
             <div class="detail-item"><span>${esc(ui("asking_label"))}</span><strong>${
-        la.asking_price_inr ? formatINR(la.asking_price_inr) : "Enter below"
+        la.asking_price_inr ? formatINR(la.asking_price_inr) : esc(ui("enter_below", "Enter below"))
       }</strong></div>
             <div class="detail-item"><span>${esc(ui("link_fair_range"))}</span><strong>${esc(
         fairText
       )}</strong></div>
-            <div class="detail-item"><span>Odometer</span><strong>${
-              la.odometer_km ? `${la.odometer_km.toLocaleString("en-IN")} km` : "Enter below"
+            <div class="detail-item"><span>${esc(ui("odo_label", "Odometer"))}</span><strong>${
+              la.odometer_km
+                ? `${la.odometer_km.toLocaleString("en-IN")} km`
+                : esc(ui("enter_below", "Enter below"))
             }</strong></div>
-            <div class="detail-item"><span>City / RTO</span><strong>${esc(
+            <div class="detail-item"><span>${esc(ui("city_rto_label", "City / RTO"))}</span><strong>${esc(
               la.state_rto_hint || la.city || "—"
             )}</strong></div>
           </div>
@@ -768,7 +776,11 @@
           <div class="field" style="margin-bottom:0">
             <label>&nbsp;</label>
             <button type="button" class="btn btn-outline btn-sm" id="btn-audio-check" style="min-height:44px">
-              🎙️ ${pendingMedia.audioMetrics ? "Sound Checked ✓" : "Listen Engine (5s)"}
+              🎙️ ${esc(
+                pendingMedia.audioMetrics
+                  ? ui("sound_checked_btn", "Sound Checked ✓")
+                  : ui("listen_engine_btn", "Listen Engine (5s)")
+              )}
             </button>
           </div>
         </div>
@@ -777,7 +789,7 @@
           <label for="inp-scan-notes">${esc(ui("scan_notes_label"))}</label>
           <input id="inp-scan-notes" type="text" value="${esc(
             pendingMedia.userNotes || ""
-          )}" placeholder="e.g. slight dent on left door, cold start..." />
+          )}" placeholder="${esc(ui("scan_notes_ph", "e.g. slight dent on left door, cold start..."))}" />
         </div>
 
         <details style="margin-bottom:10px">
@@ -977,6 +989,9 @@
 
   function toggleManualPart(partKey) {
     if (!state.scan_result) {
+      const canonicalVType =
+        state.vehicle_type === "two_wheeler" ? "2-Wheeler (Scooter / Bike)" : "4-Wheeler (Car / SUV)";
+      const sd = (config && config.scan_details) || {};
       state.scan_result = {
         scan_id: uid(),
         engine_used: "manual_tag",
@@ -986,12 +1001,17 @@
         do_not_buy_reasons: [],
         summary_text: ui("scan_clean_banner"),
         vehicle_details: {
-          vehicle_type_guess: state.vehicle_type === "two_wheeler" ? "2-Wheeler" : "4-Wheeler",
-          body_style_guess: state.vehicle_type === "two_wheeler" ? "Scooter / Bike" : "Car / SUV",
-          dominant_color: "Manual Check",
+          vehicle_type_guess: sd[canonicalVType] || canonicalVType,
+          body_style_guess: state.vehicle_type === "two_wheeler" ? ui("two_wheeler") : ui("four_wheeler"),
+          dominant_color: sd.Unknown || "Unknown",
           frames_analyzed: 0,
           audio_checked: false,
-          engine_sound_status: "Not checked",
+          engine_sound_status: sd["Not checked"] || "Not checked",
+          canonical_details: {
+            vehicle_type_guess: canonicalVType,
+            dominant_color: "Unknown",
+            engine_sound_status: "Not checked"
+          },
           notes: []
         },
         damaged_parts: [],
@@ -1010,12 +1030,13 @@
         (m) => m.part === partKey
       );
       if (def) {
+        const locPart = (config && config.manual_parts && config.manual_parts[def.part]) || {};
         state.scan_result.damaged_parts.push({
           id: "tag_" + partKey,
           part: def.part,
-          label: def.label,
+          label: locPart.label || def.label,
           severity: def.severity,
-          issue: def.issue,
+          issue: locPart.issue || def.issue,
           estimated_repair_inr: def.repair,
           source: "manual_tag",
           confidence: 1.0
@@ -1454,7 +1475,7 @@
             <label for="inp-step-note">${esc(ui("note_label"))}</label>
             <input id="inp-step-note" type="text" value="${esc(
               stepRecord.note
-            )}" placeholder="Optional note..." />
+            )}" placeholder="${esc(ui("optional_note_ph", "Optional note..."))}" />
           </div>
 
           <div class="step-nav-row">
@@ -1602,11 +1623,11 @@
     const translatedReasons = (b.verdict_reasons || []).map((r) => reasonMap[r] || r);
     const totalGross = Math.max(1, b.gross_spend_inr);
     const segs = [
-      { k: "Purchase", val: b.effective_purchase_price_inr, color: "#0f172a" },
-      { k: "Repairs", val: b.immediate_repairs_inr, color: "#ef4444" },
-      { k: "RTO + Ins", val: b.rto_transfer_inr + b.first_year_insurance_inr + b.total_ongoing_insurance_puc_inr, color: "#6366f1" },
-      { k: "Fuel", val: b.total_fuel_inr, color: "#f59e0b" },
-      { k: "Service", val: b.total_maintenance_inr, color: "#10b981" }
+      { k: ui("purchase_label", "Purchase"), val: b.effective_purchase_price_inr, color: "#0f172a" },
+      { k: ui("repairs_label", "Repairs"), val: b.immediate_repairs_inr, color: "#ef4444" },
+      { k: ui("rto_ins_label", "RTO + Ins"), val: b.rto_transfer_inr + b.first_year_insurance_inr + b.total_ongoing_insurance_puc_inr, color: "#6366f1" },
+      { k: ui("fuel_label", "Fuel"), val: b.total_fuel_inr, color: "#f59e0b" },
+      { k: ui("service_label", "Service"), val: b.total_maintenance_inr, color: "#10b981" }
     ];
 
     const barHtml = segs
@@ -1625,7 +1646,7 @@
       .map(
         (yr) => `
       <tr>
-        <td style="padding:6px 4px;border-bottom:1px solid #e2e8f0">Yr ${yr.year}</td>
+        <td style="padding:6px 4px;border-bottom:1px solid #e2e8f0">${esc(ui("year_col", "Year"))} ${yr.year}</td>
         <td style="padding:6px 4px;border-bottom:1px solid #e2e8f0;text-align:right">${formatINR(
           yr.yearly_running_inr
         )}</td>
@@ -1677,7 +1698,9 @@
       </div>
 
       <div class="card">
-        <h3 class="card-title">${esc(ui("cost_title"))} (${d.ownership_years} yrs)</h3>
+        <h3 class="card-title">${esc(ui("cost_title"))} (${d.ownership_years} ${esc(
+      ui("yrs_unit", "yrs")
+    )})</h3>
         <div class="cost-bar">${barHtml}</div>
         <div class="cost-legend">${legendHtml}</div>
         <div style="margin-top:12px">
@@ -1687,7 +1710,7 @@
           <div class="row-line"><span>${esc(ui("repairs_label"))}</span><strong>${formatINR(
       b.immediate_repairs_inr
     )}</strong></div>
-          <div class="row-line"><span>RTO + 1st Yr Insurance</span><strong>${formatINR(
+          <div class="row-line"><span>${esc(ui("rto_ins_label", "RTO + 1st Yr Insurance"))}</span><strong>${formatINR(
             b.rto_transfer_inr + b.first_year_insurance_inr
           )}</strong></div>
           <div class="row-line"><span>${esc(ui("ongoing_total_label"))}</span><strong>${formatINR(
@@ -1703,13 +1726,18 @@
       </div>
 
       <div class="card">
-        <h3 class="card-title">Adjust Your Usage &amp; Fees</h3>
+        <h3 class="card-title">${esc(ui("adjust_usage_title", "Adjust Your Usage & Fees"))}</h3>
         <div class="grid-2">
           <div class="field">
             <label for="tco-years">${esc(ui("years_keep_label"))}</label>
             <select id="tco-years">
               ${[1, 2, 3, 4, 5, 6, 7]
-                .map((y) => `<option value="${y}" ${d.ownership_years === y ? "selected" : ""}>${y} Yr</option>`)
+                .map(
+                  (y) =>
+                    `<option value="${y}" ${d.ownership_years === y ? "selected" : ""}>${y} ${esc(
+                      ui("yrs_unit", "yrs")
+                    )}</option>`
+                )
                 .join("")}
             </select>
           </div>
@@ -1755,7 +1783,7 @@
           </div>
         </div>
         <div class="field" style="margin-bottom:0">
-          <label for="tco-extra-buf">Extra Repair Buffer (₹)</label>
+          <label for="tco-extra-buf">${esc(ui("extra_buffer_label", "Extra Repair Buffer (₹)"))}</label>
           <input id="tco-extra-buf" type="number" inputmode="numeric" value="${esc(
             d.extra_repair_buffer_inr
           )}" />
@@ -1766,10 +1794,10 @@
         <table style="width:100%;border-collapse:collapse;font-size:13px">
           <thead>
             <tr style="text-align:left;color:var(--muted)">
-              <th style="padding:4px">Year</th>
-              <th style="padding:4px;text-align:right">Running</th>
-              <th style="padding:4px;text-align:right">Resale</th>
-              <th style="padding:4px;text-align:right">Net Cost</th>
+              <th style="padding:4px">${esc(ui("year_col", "Year"))}</th>
+              <th style="padding:4px;text-align:right">${esc(ui("running_col", "Running"))}</th>
+              <th style="padding:4px;text-align:right">${esc(ui("resale_col", "Resale"))}</th>
+              <th style="padding:4px;text-align:right">${esc(ui("net_cost_col", "Net Cost"))}</th>
             </tr>
           </thead>
           <tbody>${projRows}</tbody>
@@ -1884,7 +1912,9 @@
                 <div>
                   <strong>${esc(item.title || "Used Vehicle")}</strong>
                   <div class="muted" style="margin:2px 0">
-                    ${formatINR((item.tco_input && item.tco_input.asking_price_inr) || 0)} • Target: ${formatINR(
+                    ${formatINR((item.tco_input && item.tco_input.asking_price_inr) || 0)} • ${esc(
+              ui("target_offer_label")
+            )}: ${formatINR(
               b.target_offer_inr || 0
             )}
                   </div>
@@ -1892,10 +1922,12 @@
                 <span class="verdict-pill ${pillCls}">${esc(vLabel)}</span>
               </div>
               <div class="grid-2" style="margin-top:8px">
-                <button type="button" class="btn btn-outline btn-sm" data-load-id="${esc(item.id)}">Open</button>
+                <button type="button" class="btn btn-outline btn-sm" data-load-id="${esc(item.id)}">${esc(
+              ui("open_btn", "Open")
+            )}</button>
                 <button type="button" class="btn btn-outline btn-sm" data-del-id="${esc(
                   item.id
-                )}" style="color:var(--danger)">Delete</button>
+                )}" style="color:var(--danger)">${esc(ui("delete_btn", "Delete"))}</button>
               </div>
             </div>`;
           })
@@ -1979,9 +2011,9 @@
       `${ui("asking_label")}: ${formatINR(b.asking_price_inr)}`,
       `${ui("repairs_label")}: ${formatINR(b.immediate_repairs_inr)}`,
       `${ui("target_offer_label")}: *${formatINR(b.target_offer_inr)}*`,
-      `${ui("net_tco_label")} (${state.tco_input.ownership_years} yrs): ${formatINR(b.net_tco_inr)} (${formatINR(
-        b.effective_monthly_inr
-      )}/mo | ₹${b.cost_per_km_inr}/km)`
+      `${ui("net_tco_label")} (${state.tco_input.ownership_years} ${ui("yrs_unit", "yrs")}): ${formatINR(
+        b.net_tco_inr
+      )} (${formatINR(b.effective_monthly_inr)}/mo | ₹${b.cost_per_km_inr}/km)`
     ];
     if (scanParts.length) {
       lines.push("Scan Issues:");
@@ -2073,6 +2105,8 @@
     const sr = state && state.scan_result;
     if (!sr || sr.engine_used === "local_cv_plus_gemini") return;
     const scanTexts = (config && config.scan_texts) || {};
+    const manualMap = (config && config.manual_parts) || {};
+    const scanDetailsMap = (config && config.scan_details) || {};
     const stepMap = Object.fromEntries(((config && config.steps) || []).map((s) => [s.id, s]));
     const sampleMap = {
       sample_smoke: "scan_smoke_major",
@@ -2082,7 +2116,13 @@
     };
     const reasons = [];
     sr.damaged_parts.forEach((p) => {
-      if (p.id === "sample_tire" && stepMap.walk_tires) {
+      if (p.id && p.id.startsWith("tag_")) {
+        const partKey = p.part || p.id.slice(4);
+        if (manualMap[partKey]) {
+          p.label = manualMap[partKey].label || p.label;
+          p.issue = manualMap[partKey].issue || p.issue;
+        }
+      } else if (p.id === "sample_tire" && stepMap.walk_tires) {
         p.label = stepMap.walk_tires.title;
         p.issue = stepMap.walk_tires.red_flag;
       } else {
@@ -2100,12 +2140,65 @@
     } else if (scanTexts.summary_clean) {
       sr.summary_text = scanTexts.summary_clean;
     }
+
+    const det = sr.vehicle_details;
+    if (det) {
+      if (!det.canonical_details) {
+        det.canonical_details = {
+          vehicle_type_guess: det.vehicle_type_guess || "",
+          dominant_color: det.dominant_color || "",
+          lighting_quality: det.lighting_quality || "",
+          engine_sound_status: det.engine_sound_status || ""
+        };
+      }
+      const c = det.canonical_details;
+      if (c.vehicle_type_guess && scanDetailsMap[c.vehicle_type_guess]) {
+        det.vehicle_type_guess = scanDetailsMap[c.vehicle_type_guess];
+      }
+      if (c.dominant_color && scanDetailsMap[c.dominant_color]) {
+        det.dominant_color = scanDetailsMap[c.dominant_color];
+      }
+      if (c.lighting_quality && scanDetailsMap[c.lighting_quality]) {
+        det.lighting_quality = scanDetailsMap[c.lighting_quality];
+      }
+      if (c.engine_sound_status && scanDetailsMap[c.engine_sound_status]) {
+        det.engine_sound_status = scanDetailsMap[c.engine_sound_status];
+      }
+    }
+  }
+
+  function relocalizeLinkInState() {
+    const la = state && state.link_analysis;
+    if (!la || !config || !config.link_texts) return;
+    const lt = config.link_texts;
+    const vehicleLabel = la.vehicle_name || la.platform_name || "";
+    let tmpl = lt.summary_full;
+    if (la.fetch_status === "js_rendered_partial" && la.needs_manual_price_km) {
+      tmpl = lt.summary_js_partial;
+    } else if (la.fetch_status === "blocked_or_offline_partial") {
+      tmpl = lt.summary_blocked;
+    }
+    if (tmpl) {
+      la.summary_text = tmpl
+        .replace(/\{vehicle\}/g, vehicleLabel)
+        .replace(/\{platform\}/g, la.platform_name || "");
+    }
+    if (Array.isArray(la.tip_codes) && la.tip_codes.length) {
+      la.platform_tips = la.tip_codes.map((c, idx) => lt[c] || (la.platform_tips && la.platform_tips[idx]) || c);
+    }
+    if (Array.isArray(la.watchout_codes) && la.watchout_codes.length) {
+      la.model_watchouts = la.watchout_codes.map(
+        (c, idx) => lt[c] || (la.model_watchouts && la.model_watchouts[idx]) || c
+      );
+    }
   }
 
   async function init() {
     const saved = loadLocalSession();
     state = saved || defaultSession("en");
     await loadConfig(state.language || "en");
+    relocalizeScanInState();
+    relocalizeLinkInState();
     recomputeTCOAndHeader();
     renderAll();
 
@@ -2113,6 +2206,7 @@
       state.language = e.target.value;
       await loadConfig(state.language);
       relocalizeScanInState();
+      relocalizeLinkInState();
       recomputeTCOAndHeader();
       renderAll();
     });
