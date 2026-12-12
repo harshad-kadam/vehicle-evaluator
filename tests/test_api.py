@@ -45,12 +45,10 @@ def test_config_all_8_languages_and_paperwork_at_end(client: TestClient):
         assert set(data["ui"].keys()) == set(en_data["ui"].keys())
         assert set(data["manual_parts"].keys()) == set(en_data["manual_parts"].keys())
         assert set(data["scan_details"].keys()) == set(en_data["scan_details"].keys())
-        assert set(data["link_texts"].keys()) == set(en_data["link_texts"].keys())
         if lang != "en":
             assert data["ui"]["adjust_usage_title"] != en_data["ui"]["adjust_usage_title"]
             assert data["manual_parts"]["tires_set"]["label"] != en_data["manual_parts"]["tires_set"]["label"]
             assert data["scan_details"]["Silver / Grey"] != en_data["scan_details"]["Silver / Grey"]
-            assert data["link_texts"]["summary_full"] != en_data["link_texts"]["summary_full"]
 
 
 def test_scan_analyze_endpoint_and_sample_endpoint(client: TestClient):
@@ -139,45 +137,3 @@ def test_calculate_and_sqlite_inspection_crud(client: TestClient):
     assert deleted.status_code == 200
     assert deleted.json()["deleted"] is True
     assert client.get("/api/inspections/insp_test_1").status_code == 404
-
-
-def test_link_analyze_endpoint_validation_and_live_parsing(client: TestClient, monkeypatch: pytest.MonkeyPatch):
-    bad = client.post("/api/link/analyze", json={"url": "http://127.0.0.1:8000/test"})
-    assert bad.status_code == 400
-
-    async def fake_analyze_listing_url(url: str, pasted_text: str = "", language: str = "en", gemini_api_key=None):
-        from app.link_analyzer import analyze_listing_from_parts
-        return analyze_listing_from_parts(
-            url=url,
-            pasted_text=pasted_text,
-            fetch_status="js_rendered_partial",
-        )
-
-    monkeypatch.setattr("app.main.analyze_listing_url", fake_analyze_listing_url)
-    ok = client.post(
-        "/api/link/analyze",
-        json={
-            "url": "https://www.marutisuzukitruevalue.com/buy-car/eeco-in-solapur-2019/b26020147230",
-            "pasted_text": "₹ 3.90 Lakh · 51,000 km · CNG",
-            "language": "en",
-        },
-    )
-    assert ok.status_code == 200
-    body = ok.json()
-    assert body["model"] == "Eeco"
-    assert body["city"] == "Solapur"
-    assert body["asking_price_inr"] == 390000
-    assert body["fuel_type"] == "cng"
-
-    mr_ok = client.post(
-        "/api/link/analyze",
-        json={
-            "url": "https://www.marutisuzukitruevalue.com/buy-car/eeco-in-solapur-2019/b26020147230",
-            "pasted_text": "₹ 3.90 Lakh · 51,000 km · CNG",
-            "language": "mr",
-        },
-    )
-    assert mr_ok.status_code == 200
-    mr_body = mr_ok.json()
-    assert mr_body["summary_text"] != body["summary_text"]
-    assert mr_body["model_watchouts"] != body["model_watchouts"]

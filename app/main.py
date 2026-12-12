@@ -10,13 +10,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.data.i18n import get_localized_bundle, localize_link_result, localize_scan_result
+from app.data.i18n import get_localized_bundle, localize_scan_result
 from app.database import delete_inspection, get_inspection, init_db, list_inspections, save_inspection
-from app.link_analyzer import analyze_listing_url
 from app.models import (
     InspectionSessionPayload,
-    LinkAnalysisRequest,
-    LinkAnalysisResult,
     ScanResult,
     TCOBreakdown,
     TCOInput,
@@ -124,24 +121,6 @@ def sample_scan(
         raise HTTPException(status_code=404, detail="Unknown sample scan id")
     result = get_sample_scan(sample_id, vehicle_type=vehicle_type)
     return localize_scan_result(result, lang)
-
-
-@app.post("/api/link/analyze", response_model=LinkAnalysisResult)
-async def analyze_link_endpoint(
-    payload: LinkAnalysisRequest,
-    x_gemini_api_key: Optional[str] = Header(default=None),
-) -> LinkAnalysisResult:
-    result = await analyze_listing_url(
-        url=payload.url,
-        pasted_text=payload.pasted_text,
-        language=payload.language,
-        gemini_api_key=payload.gemini_api_key or x_gemini_api_key,
-    )
-    if result.fetch_status == "invalid_url":
-        raise HTTPException(status_code=400, detail=result.summary_text)
-    if result.photo_scan:
-        result.photo_scan = localize_scan_result(result.photo_scan, payload.language)
-    return localize_link_result(result, payload.language)
 
 
 @app.post("/api/calculate", response_model=TCOBreakdown)

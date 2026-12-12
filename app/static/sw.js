@@ -1,4 +1,4 @@
-const CACHE_NAME = "gaadicheck-v3";
+const CACHE_NAME = "gaadicheck-v4";
 const CORE_ASSETS = [
   "/",
   "/static/styles.css",

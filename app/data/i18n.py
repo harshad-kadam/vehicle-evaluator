@@ -7,7 +7,7 @@ from typing import Any, Dict, List
 
 from app.data.checklists import CHECKLIST_STEPS, PHASES
 from app.data.presets import VEHICLE_PRESETS
-from app.models import LinkAnalysisResult, ScanResult
+from app.models import ScanResult
 
 LOCALES_DIR = Path(__file__).resolve().parent / "locales"
 SUPPORTED_LANGUAGES = ["en", "hi", "mr", "ta", "te", "kn", "bn", "gu"]
@@ -82,7 +82,6 @@ def get_localized_bundle(lang: str) -> Dict[str, Any]:
         "scan_texts": locale.get("scan_texts", en_locale.get("scan_texts", {})),
         "manual_parts": locale.get("manual_parts", en_locale.get("manual_parts", {})),
         "scan_details": locale.get("scan_details", en_locale.get("scan_details", {})),
-        "link_texts": locale.get("link_texts", en_locale.get("link_texts", {})),
         "phases": phases_out,
         "steps": steps_out,
         "presets": presets_out,
@@ -169,43 +168,5 @@ def localize_scan_result(scan: ScanResult, lang: str) -> ScanResult:
             "damaged_parts": localized_parts,
             "do_not_buy_reasons": localized_reasons or scan.do_not_buy_reasons,
             "summary_text": summary,
-        }
-    )
-
-
-def localize_link_result(res: LinkAnalysisResult, lang: str) -> LinkAnalysisResult:
-    """Translate website link analysis tips, watchouts, and summary into target language."""
-    if lang == "en" or lang not in SUPPORTED_LANGUAGES:
-        return res
-
-    locale = load_locale(lang)
-    lt = locale.get("link_texts", {})
-    if not lt:
-        return res
-
-    vehicle_label = res.vehicle_name or res.platform_name
-    if res.fetch_status == "js_rendered_partial" and res.needs_manual_price_km:
-        tmpl = lt.get("summary_js_partial")
-    elif res.fetch_status == "blocked_or_offline_partial":
-        tmpl = lt.get("summary_blocked")
-    else:
-        tmpl = lt.get("summary_full")
-
-    summary = (
-        tmpl.format(vehicle=vehicle_label, platform=res.platform_name)
-        if tmpl
-        else res.summary_text
-    )
-
-    tips = [lt.get(code, orig) for code, orig in zip(res.tip_codes, res.platform_tips)] or res.platform_tips
-    watchouts = [
-        lt.get(code, orig) for code, orig in zip(res.watchout_codes, res.model_watchouts)
-    ] or res.model_watchouts
-
-    return res.model_copy(
-        update={
-            "summary_text": summary,
-            "platform_tips": tips,
-            "model_watchouts": watchouts,
         }
     )

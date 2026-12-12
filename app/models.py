@@ -134,49 +134,4 @@ class InspectionSessionPayload(BaseModel):
     tco_breakdown: Optional[TCOBreakdown] = None
     current_phase: str = "setup"
     updated_at: Optional[str] = None
-    link_analysis: Optional["LinkAnalysisResult"] = None
-
-
-class LinkAnalysisRequest(BaseModel):
-    """Request payload to analyze a used car/bike listing URL and optional pasted text."""
-
-    url: str
-    pasted_text: str = ""
-    language: str = "en"
-    gemini_api_key: Optional[str] = None
-
-
-class LinkAnalysisResult(BaseModel):
-    """Structured vehicle analysis derived from a listing link, webpage metadata, and model data."""
-
-    url: str
-    platform_name: str
-    listing_id: Optional[str] = None
-    fetch_status: Literal["fetched_full", "js_rendered_partial", "blocked_or_offline_partial", "invalid_url"]
-    vehicle_type: VehicleType = "four_wheeler"
-    fuel_type: FuelType = "petrol"
-    preset_id: str = "hatchback_petrol"
-    vehicle_name: str = ""
-    brand: Optional[str] = None
-    model: Optional[str] = None
-    year: Optional[int] = None
-    vehicle_age_years: Optional[int] = None
-    asking_price_inr: Optional[int] = None
-    odometer_km: Optional[int] = None
-    city: Optional[str] = None
-    state_rto_hint: Optional[str] = None
-    owner_count: Optional[str] = None
-    transmission: Optional[str] = None
-    estimated_fair_min_inr: Optional[int] = None
-    estimated_fair_max_inr: Optional[int] = None
-    price_verdict: Literal["unknown", "fair", "high", "suspiciously_low"] = "unknown"
-    suggested_mileage: float = 16.0
-    suggested_service_inr: int = 7500
-    summary_text: str = ""
-    platform_tips: List[str] = Field(default_factory=list)
-    model_watchouts: List[str] = Field(default_factory=list)
-    tip_codes: List[str] = Field(default_factory=list)
-    watchout_codes: List[str] = Field(default_factory=list)
-    photo_scan: Optional[ScanResult] = None
-    needs_manual_price_km: bool = False
 

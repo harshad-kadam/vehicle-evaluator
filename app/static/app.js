@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = "gaadicheck_active_v1";
   const SAVED_KEY = "gaadicheck_saved_v1";
-  const LOCALE_CACHE_PREFIX = "gaadicheck_locale_v2_";
+  const LOCALE_CACHE_PREFIX = "gaadicheck_locale_v3_";
 
   const MANUAL_PARTS = {
     two_wheeler: [
@@ -32,9 +32,7 @@
     photoPreviews: [],
     audioMetrics: null,
     plateHint: "",
-    userNotes: "",
-    linkUrl: "",
-    pastedText: ""
+    userNotes: ""
   };
   let activeTab = "scan";
   let activeStepId = null;
@@ -68,7 +66,6 @@
       vehicle_type: "four_wheeler",
       fuel_type: "petrol",
       preset_id: "hatchback_petrol",
-      link_analysis: null,
       scan_result: null,
       step_results: {},
       tco_input: {
@@ -569,113 +566,7 @@
           .join("")}</div>`
       : "";
 
-    const la = state.link_analysis;
-    let linkResultHtml = "";
-    if (la) {
-      const fairText =
-        la.estimated_fair_min_inr && la.estimated_fair_max_inr
-          ? `${formatINR(la.estimated_fair_min_inr)} – ${formatINR(la.estimated_fair_max_inr)}`
-          : "—";
-      const priceBadgeClass =
-        la.price_verdict === "fair"
-          ? "pill-buy"
-          : la.price_verdict === "high"
-          ? "pill-negotiate"
-          : la.price_verdict === "suspiciously_low"
-          ? "pill-walk"
-          : "";
-      const priceBadgeText =
-        la.price_verdict === "fair"
-          ? ui("fair_price_badge", "Fair Price")
-          : la.price_verdict === "high"
-          ? ui("priced_high_badge", "Priced High")
-          : la.price_verdict === "suspiciously_low"
-          ? ui("suspicious_low_badge", "Suspiciously Low")
-          : "";
-
-      linkResultHtml = `
-        <div class="alert-banner ${
-          la.price_verdict === "suspiciously_low" ? "alert-warn" : "alert-ok"
-        }" style="margin-top:10px;margin-bottom:0">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-            <strong>🔗 ${esc(la.vehicle_name || la.platform_name)}</strong>
-            ${
-              priceBadgeText
-                ? `<span class="verdict-pill ${priceBadgeClass}">${esc(priceBadgeText)}</span>`
-                : ""
-            }
-          </div>
-          <p style="margin:6px 0;font-size:13px">${esc(la.summary_text)}</p>
-          <div class="details-grid" style="margin:8px 0">
-            <div class="detail-item"><span>${esc(ui("source_label", "Source"))}</span><strong>${esc(
-        la.platform_name
-      )}</strong></div>
-            <div class="detail-item"><span>${esc(ui("year_age_label", "Year / Age"))}</span><strong>${
-              la.year ? `${la.year} (${la.vehicle_age_years} ${esc(ui("yrs_unit", "yrs"))})` : "—"
-            }</strong></div>
-            <div class="detail-item"><span>${esc(ui("asking_label"))}</span><strong>${
-        la.asking_price_inr ? formatINR(la.asking_price_inr) : esc(ui("enter_below", "Enter below"))
-      }</strong></div>
-            <div class="detail-item"><span>${esc(ui("link_fair_range"))}</span><strong>${esc(
-        fairText
-      )}</strong></div>
-            <div class="detail-item"><span>${esc(ui("odo_label", "Odometer"))}</span><strong>${
-              la.odometer_km
-                ? `${la.odometer_km.toLocaleString("en-IN")} km`
-                : esc(ui("enter_below", "Enter below"))
-            }</strong></div>
-            <div class="detail-item"><span>${esc(ui("city_rto_label", "City / RTO"))}</span><strong>${esc(
-              la.state_rto_hint || la.city || "—"
-            )}</strong></div>
-          </div>
-          ${
-            la.model_watchouts && la.model_watchouts.length
-              ? `<div style="margin-top:8px"><strong style="font-size:12.5px">⚠️ ${esc(
-                  ui("link_watchouts_title")
-                )}:</strong><ul style="margin:4px 0 0;padding-left:18px;font-size:12.5px">${la.model_watchouts
-                  .map((w) => `<li>${esc(w)}</li>`)
-                  .join("")}</ul></div>`
-              : ""
-          }
-          ${
-            la.platform_tips && la.platform_tips.length
-              ? `<ul style="margin:6px 0 0;padding-left:18px;font-size:12px;opacity:0.9">${la.platform_tips
-                  .map((t) => `<li>${esc(t)}</li>`)
-                  .join("")}</ul>`
-              : ""
-          }
-          <button type="button" class="btn btn-primary btn-sm" id="btn-apply-link" style="margin-top:10px">✅ ${esc(
-            ui("link_apply_btn")
-          )}</button>
-        </div>`;
-    }
-
     container.innerHTML = `
-      <div class="card">
-        <h2 class="card-title">🔗 ${esc(ui("link_title"))}</h2>
-        <p class="muted">${esc(ui("link_subtitle"))}</p>
-        <div class="field">
-          <label for="inp-link-url">${esc(ui("link_url_label"))}</label>
-          <input id="inp-link-url" type="url" value="${esc(
-            pendingMedia.linkUrl || ""
-          )}" placeholder="${esc(ui("link_url_ph"))}" />
-        </div>
-        <details style="margin-bottom:10px" ${pendingMedia.pastedText ? "open" : ""}>
-          <summary class="muted" style="cursor:pointer;font-weight:700">${esc(
-            ui("link_paste_label")
-          )}</summary>
-          <div class="field" style="margin-top:6px;margin-bottom:0">
-            <textarea id="inp-link-paste" rows="2" placeholder="e.g. Maruti Suzuki Eeco 2019 · ₹ 4,15,000 · 58,000 km · Petrol + CNG · 1st Owner">${esc(
-              pendingMedia.pastedText || ""
-            )}</textarea>
-          </div>
-        </details>
-        <button type="button" class="btn btn-outline" id="btn-analyze-link">🌐 ${esc(
-          ui("link_analyze_btn")
-        )}</button>
-        ${linkResultHtml}
-      </div>
-
       <div class="card">
         <h2 class="card-title">${esc(ui("setup_title"))}</h2>
         <div class="field">
@@ -881,21 +772,6 @@
     bindNum("inp-asking", "asking_price_inr");
     bindNum("inp-age", "vehicle_age_years");
     bindNum("inp-odo", "odometer_km");
-
-    document.getElementById("inp-link-url").addEventListener("input", (e) => {
-      pendingMedia.linkUrl = e.target.value;
-    });
-    const pasteEl = document.getElementById("inp-link-paste");
-    if (pasteEl) {
-      pasteEl.addEventListener("input", (e) => {
-        pendingMedia.pastedText = e.target.value;
-      });
-    }
-    document.getElementById("btn-analyze-link").addEventListener("click", runLinkAnalysis);
-    const applyLinkBtn = document.getElementById("btn-apply-link");
-    if (applyLinkBtn) {
-      applyLinkBtn.addEventListener("click", applyLinkAnalysisToState);
-    }
 
     document.getElementById("inp-video").addEventListener("change", (e) => {
       pendingMedia.videoFile = e.target.files[0] || null;
@@ -1224,79 +1100,6 @@
       btn.disabled = false;
       btn.textContent = "🔍 " + ui("run_scan_btn");
     }
-  }
-
-  async function runLinkAnalysis() {
-    const urlVal = (document.getElementById("inp-link-url").value || "").trim();
-    const pasteVal = (document.getElementById("inp-link-paste")?.value || "").trim();
-    if (!urlVal) {
-      showToast("Paste a car or bike website link first.");
-      return;
-    }
-    pendingMedia.linkUrl = urlVal;
-    pendingMedia.pastedText = pasteVal;
-
-    const btn = document.getElementById("btn-analyze-link");
-    btn.disabled = true;
-    btn.textContent = ui("link_analyzing");
-
-    try {
-      const gKey = (document.getElementById("inp-gemini-key")?.value || "").trim();
-      const res = await fetch("/api/link/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: urlVal,
-          pasted_text: pasteVal,
-          language: state.language,
-          gemini_api_key: gKey || null
-        })
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.detail || "Could not analyze link");
-      }
-      state.link_analysis = await res.json();
-      persistLocal();
-      renderScanTab();
-    } catch (err) {
-      showToast(err.message || "Invalid or unreachable link.");
-      btn.disabled = false;
-      btn.textContent = "🌐 " + ui("link_analyze_btn");
-    }
-  }
-
-  function applyLinkAnalysisToState() {
-    const la = state.link_analysis;
-    if (!la) return;
-    state.vehicle_type = la.vehicle_type || "four_wheeler";
-    state.fuel_type = la.fuel_type || "petrol";
-    state.preset_id = la.preset_id || "hatchback_petrol";
-    state.title = la.vehicle_name || state.title;
-    state.tco_input.vehicle_name = state.title;
-    state.tco_input.vehicle_type = state.vehicle_type;
-    state.tco_input.fuel_type = state.fuel_type;
-    state.tco_input.preset_id = state.preset_id;
-    if (la.asking_price_inr) state.tco_input.asking_price_inr = la.asking_price_inr;
-    else if (la.estimated_fair_min_inr && la.estimated_fair_max_inr) {
-      state.tco_input.asking_price_inr = Math.round(
-        (la.estimated_fair_min_inr + la.estimated_fair_max_inr) / 2
-      );
-    }
-    if (la.vehicle_age_years != null) state.tco_input.vehicle_age_years = la.vehicle_age_years;
-    if (la.odometer_km) state.tco_input.odometer_km = la.odometer_km;
-    if (la.suggested_mileage) state.tco_input.mileage_km_per_unit = la.suggested_mileage;
-    if (la.suggested_service_inr) state.tco_input.annual_service_inr = la.suggested_service_inr;
-    if (la.fuel_type === "cng") state.tco_input.fuel_price_inr = 79;
-    else if (la.fuel_type === "diesel") state.tco_input.fuel_price_inr = 94;
-    else if (la.fuel_type === "ev") state.tco_input.fuel_price_inr = 8.5;
-    else state.tco_input.fuel_price_inr = 104;
-    if (la.photo_scan && !state.scan_result) {
-      state.scan_result = la.photo_scan;
-    }
-    recomputeTCOAndHeader();
-    renderAll();
-    showToast("Vehicle details applied! Now scan photos/video or run checks.");
   }
 
   async function runSampleScan(sampleId) {
@@ -1954,9 +1757,7 @@
         photoPreviews: [],
         audioMetrics: null,
         plateHint: "",
-        userNotes: "",
-        linkUrl: "",
-        pastedText: ""
+        userNotes: ""
       };
       recomputeTCOAndHeader();
       renderAll();
@@ -2167,38 +1968,11 @@
     }
   }
 
-  function relocalizeLinkInState() {
-    const la = state && state.link_analysis;
-    if (!la || !config || !config.link_texts) return;
-    const lt = config.link_texts;
-    const vehicleLabel = la.vehicle_name || la.platform_name || "";
-    let tmpl = lt.summary_full;
-    if (la.fetch_status === "js_rendered_partial" && la.needs_manual_price_km) {
-      tmpl = lt.summary_js_partial;
-    } else if (la.fetch_status === "blocked_or_offline_partial") {
-      tmpl = lt.summary_blocked;
-    }
-    if (tmpl) {
-      la.summary_text = tmpl
-        .replace(/\{vehicle\}/g, vehicleLabel)
-        .replace(/\{platform\}/g, la.platform_name || "");
-    }
-    if (Array.isArray(la.tip_codes) && la.tip_codes.length) {
-      la.platform_tips = la.tip_codes.map((c, idx) => lt[c] || (la.platform_tips && la.platform_tips[idx]) || c);
-    }
-    if (Array.isArray(la.watchout_codes) && la.watchout_codes.length) {
-      la.model_watchouts = la.watchout_codes.map(
-        (c, idx) => lt[c] || (la.model_watchouts && la.model_watchouts[idx]) || c
-      );
-    }
-  }
-
   async function init() {
     const saved = loadLocalSession();
     state = saved || defaultSession("en");
     await loadConfig(state.language || "en");
     relocalizeScanInState();
-    relocalizeLinkInState();
     recomputeTCOAndHeader();
     renderAll();
 
@@ -2206,7 +1980,6 @@
       state.language = e.target.value;
       await loadConfig(state.language);
       relocalizeScanInState();
-      relocalizeLinkInState();
       recomputeTCOAndHeader();
       renderAll();
     });
