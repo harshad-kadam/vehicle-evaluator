@@ -84,3 +84,17 @@ def test_old_diesel_adds_resale_rule_note():
     out = calculate_tco(inp)
     assert "reason_old_diesel_rule" in out.verdict_reasons
     assert "reason_high_wear_allowance" in out.verdict_reasons
+
+
+def test_negotiated_price_lowers_upfront_and_net_tco():
+    base_inp = TCOInput(
+        vehicle_type="four_wheeler",
+        fuel_type="petrol",
+        asking_price_inr=420000,
+        scan_repair_inr=15000,
+    )
+    at_asking = calculate_tco(base_inp)
+    at_offer = calculate_tco(base_inp.model_copy(update={"negotiated_price_inr": at_asking.target_offer_inr}))
+    assert at_offer.effective_purchase_price_inr == 405000
+    assert at_asking.upfront_total_inr - at_offer.upfront_total_inr == 15000
+    assert at_asking.net_tco_inr - at_offer.net_tco_inr == 15000

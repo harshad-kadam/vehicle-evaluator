@@ -81,6 +81,12 @@ def test_scan_analyze_endpoint_and_sample_endpoint(client: TestClient):
     assert sbody["vehicle_details"]["dominant_color"] == "सिल्वर / ग्रे"
     assert sbody["vehicle_details"]["canonical_details"]["dominant_color"] == "Silver / Grey"
 
+    scooter = client.get("/api/scan/sample/clean_scooter?lang=en")
+    assert scooter.status_code == 200
+    sc_body = scooter.json()
+    assert sc_body["do_not_buy_alert"] is False
+    assert "2-Wheeler" in sc_body["vehicle_details"]["vehicle_type_guess"]
+
 
 def test_calculate_and_sqlite_inspection_crud(client: TestClient):
     calc = client.post(

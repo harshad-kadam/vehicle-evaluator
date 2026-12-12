@@ -3,7 +3,7 @@
 
   const STORAGE_KEY = "gaadicheck_active_v1";
   const SAVED_KEY = "gaadicheck_saved_v1";
-  const LOCALE_CACHE_PREFIX = "gaadicheck_locale_v3_";
+  const LOCALE_CACHE_PREFIX = "gaadicheck_locale_v4_";
 
   const MANUAL_PARTS = {
     two_wheeler: [
@@ -74,6 +74,7 @@
         preset_id: "hatchback_petrol",
         vehicle_name: "",
         asking_price_inr: 420000,
+        negotiated_price_inr: null,
         vehicle_age_years: 4,
         odometer_km: 38000,
         ownership_years: 3,
@@ -191,6 +192,53 @@
     state.tco_input.checklist_repair_inr = checklistRepair;
     state.tco_input.has_major_dealbreaker = dealbreakers.length > 0;
     state.tco_input.dealbreaker_reasons = dealbreakers;
+    if (state.tco_input.negotiated_price_inr !== null && state.tco_input.negotiated_price_inr !== undefined) {
+      const totalImm =
+        scanRepair + checklistRepair + (Number(state.tco_input.extra_repair_buffer_inr) || 0);
+      state.tco_input.negotiated_price_inr = Math.max(
+        0,
+        (Number(state.tco_input.asking_price_inr) || 0) - totalImm
+      );
+    }
+  }
+
+  function getInspectionProgress() {
+    const relevant = getRelevantSteps();
+    const checkedCount = relevant.filter(
+      (s) => state.step_results[s.id] && state.step_results[s.id].status !== "pending"
+    ).length;
+    const scanIssues = ((state.scan_result && state.scan_result.damaged_parts) || []).length;
+    const stepIssues = relevant.filter((s) => {
+      const r = state.step_results[s.id];
+      return r && (r.status === "minor" || r.status === "fail");
+    }).length;
+    const hasScan = Boolean(state.scan_result);
+    const hasExtra = Number(state.tco_input && state.tco_input.extra_repair_buffer_inr) > 0;
+    return {
+      relevant,
+      checkedCount,
+      totalCount: relevant.length,
+      issueCount: scanIssues + stepIssues,
+      hasAnyEvaluation: hasScan || checkedCount > 0 || hasExtra
+    };
+  }
+
+  function startFreshCheck(silent = false) {
+    const lang = (state && state.language) || "en";
+    state = defaultSession(lang);
+    (pendingMedia.photoPreviews || []).forEach((u) => URL.revokeObjectURL(u));
+    pendingMedia = {
+      videoFile: null,
+      imageFiles: [],
+      photoPreviews: [],
+      audioMetrics: null,
+      plateHint: "",
+      userNotes: ""
+    };
+    activeStepId = null;
+    recomputeTCOAndHeader();
+    renderAll();
+    if (!silent) showToast(ui("reset_toast", "Started a fresh vehicle check."));
   }
 
   // Mirrors app/tco.py locally so calculations work 100% offline as well
@@ -200,11 +248,15 @@
       (Number(d.checklist_repair_inr) || 0) +
       (Number(d.extra_repair_buffer_inr) || 0);
     const asking = Math.max(0, Number(d.asking_price_inr) || 0);
+    const effectivePurchase =
+      d.negotiated_price_inr !== null && d.negotiated_price_inr !== undefined
+        ? Math.max(0, Number(d.negotiated_price_inr) || 0)
+        : asking;
     const targetOffer = Math.max(0, asking - immediateRepairs);
     const suggestedDiscount = Math.max(0, asking - targetOffer);
     const rto = Math.max(0, Number(d.rto_transfer_inr) || 0);
     const firstIns = Math.max(0, Number(d.first_year_insurance_inr) || 0);
-    const upfrontTotal = asking + immediateRepairs + rto + firstIns;
+    const upfrontTotal = effectivePurchase + immediateRepairs + rto + firstIns;
 
     const years = Math.min(7, Math.max(1, Number(d.ownership_years) || 3));
     const monthlyKm = Math.max(50, Number(d.monthly_km) || 800);
@@ -285,7 +337,7 @@
 
     return {
       asking_price_inr: asking,
-      effective_purchase_price_inr: asking,
+      effective_purchase_price_inr: effectivePurchase,
       immediate_repairs_inr: immediateRepairs,
       target_offer_inr: targetOffer,
       suggested_discount_inr: suggestedDiscount,
@@ -343,8 +395,12 @@
 
     const pill = document.getElementById("bar-verdict-pill");
     const verdicts = (config && config.verdicts) || {};
+    const prog = getInspectionProgress();
     pill.className = "verdict-pill";
-    if (b.verdict_code === "walk_away") {
+    if (!prog.hasAnyEvaluation) {
+      pill.classList.add("pill-pending");
+      pill.textContent = ui("pending_verdict_title", "NOT CHECKED YET");
+    } else if (b.verdict_code === "walk_away") {
       pill.classList.add("pill-walk");
       pill.textContent = verdicts.walk_away_title || "DO NOT BUY";
     } else if (b.verdict_code === "negotiate") {
@@ -355,11 +411,7 @@
       pill.textContent = verdicts.buy_title || "GOOD TO BUY";
     }
 
-    const issueCount =
-      ((state.scan_result && state.scan_result.damaged_parts) || []).length +
-      Object.values(state.step_results || {}).filter(
-        (r) => r.status === "minor" || r.status === "fail"
-      ).length;
+    const issueCount = prog.issueCount;
     const badge = document.getElementById("nav-steps-badge");
     if (issueCount > 0) {
       badge.textContent = String(issueCount);
@@ -451,7 +503,12 @@
                 <div class="muted" style="margin:2px 0 0">${esc(p.issue)}</div>
               </div>
               <div style="text-align:right; flex-shrink:0">
-                <strong>${formatINR(p.estimated_repair_inr)}</strong>
+                <div style="display:flex;align-items:center;gap:4px;justify-content:flex-end">
+                  <span style="font-size:12px;font-weight:700">₹</span>
+                  <input type="number" class="inline-cost-input" inputmode="numeric" aria-label="${esc(
+                    ui("repair_est_label")
+                  )}" data-edit-scan-cost="${esc(p.id)}" value="${esc(p.estimated_repair_inr)}" />
+                </div>
                 <div>
                   <button type="button" class="btn-sm btn-outline" style="margin-top:4px" data-remove-part="${esc(
                     p.id
@@ -566,9 +623,19 @@
           .join("")}</div>`
       : "";
 
+    const fuelOptions = state.vehicle_type === "two_wheeler" ? ["petrol", "ev"] : ["petrol", "diesel", "cng", "ev"];
+    const hasOptionalScanTools = Boolean(
+      pendingMedia.plateHint || pendingMedia.audioMetrics || pendingMedia.userNotes
+    );
+
     container.innerHTML = `
       <div class="card">
-        <h2 class="card-title">${esc(ui("setup_title"))}</h2>
+        <div class="card-head-row">
+          <h2 class="card-title">${esc(ui("setup_title"))}</h2>
+          <button type="button" class="mini-link-btn" id="btn-reset-check">↺ ${esc(
+            ui("reset_btn", "Reset")
+          )}</button>
+        </div>
         <div class="field">
           <label>${esc(ui("vehicle_type"))}</label>
           <div class="seg-group">
@@ -583,8 +650,8 @@
 
         <div class="field">
           <label>${esc(ui("fuel_type"))}</label>
-          <div class="seg-group-4">
-            ${["petrol", "diesel", "cng", "ev"]
+          <div class="${fuelOptions.length === 2 ? "seg-group" : "seg-group-4"}">
+            ${fuelOptions
               .map(
                 (f) => `
               <button type="button" class="seg-btn ${state.fuel_type === f ? "active" : ""}" data-fuel="${f}">
@@ -597,7 +664,7 @@
 
         <div class="field">
           <label>${esc(ui("quick_preset"))}</label>
-          <div class="preset-strip">${presetButtons}</div>
+          <div class="preset-grid">${presetButtons}</div>
         </div>
 
         <div class="field">
@@ -607,25 +674,26 @@
           )}" placeholder="${esc(ui("vehicle_name_ph"))}" />
         </div>
 
-        <div class="grid-2">
-          <div class="field">
-            <label for="inp-asking">${esc(ui("asking_price"))}</label>
-            <input id="inp-asking" type="number" inputmode="numeric" value="${esc(
-              state.tco_input.asking_price_inr
-            )}" />
-          </div>
-          <div class="field">
+        <div class="field">
+          <label for="inp-asking">${esc(ui("asking_price"))}</label>
+          <input id="inp-asking" type="number" inputmode="numeric" value="${esc(
+            state.tco_input.asking_price_inr
+          )}" />
+        </div>
+
+        <div class="grid-2" style="margin-bottom:10px">
+          <div class="field" style="margin-bottom:0">
             <label for="inp-age">${esc(ui("age_years"))}</label>
             <input id="inp-age" type="number" inputmode="numeric" value="${esc(
               state.tco_input.vehicle_age_years
             )}" />
           </div>
-        </div>
-        <div class="field" style="margin-bottom:10px">
-          <label for="inp-odo">${esc(ui("odometer_km"))}</label>
-          <input id="inp-odo" type="number" inputmode="numeric" value="${esc(
-            state.tco_input.odometer_km
-          )}" />
+          <div class="field" style="margin-bottom:0">
+            <label for="inp-odo">${esc(ui("odometer_km"))}</label>
+            <input id="inp-odo" type="number" inputmode="numeric" value="${esc(
+              state.tco_input.odometer_km
+            )}" />
+          </div>
         </div>
         <button type="button" class="btn btn-outline btn-sm" id="btn-jump-scan">↓ ${esc(
           ui("start_scan_btn")
@@ -657,51 +725,59 @@
         ${mediaBadges.length ? `<div class="media-pill-row">${mediaBadges.join("")}</div>` : ""}
         ${photoPreviewHtml}
 
-        <div class="grid-2" style="margin-bottom:10px">
-          <div class="field" style="margin-bottom:0">
-            <label for="inp-plate">${esc(ui("plate_hint_label"))}</label>
-            <input id="inp-plate" type="text" value="${esc(
-              pendingMedia.plateHint || ""
-            )}" placeholder="MH12AB1234" />
-          </div>
-          <div class="field" style="margin-bottom:0">
-            <label>&nbsp;</label>
-            <button type="button" class="btn btn-outline btn-sm" id="btn-audio-check" style="min-height:44px">
-              🎙️ ${esc(
-                pendingMedia.audioMetrics
-                  ? ui("sound_checked_btn", "Sound Checked ✓")
-                  : ui("listen_engine_btn", "Listen Engine (5s)")
-              )}
-            </button>
-          </div>
-        </div>
+        <button type="button" class="btn btn-accent" id="btn-run-scan">🔍 ${esc(ui("run_scan_btn"))}</button>
 
-        <div class="field">
-          <label for="inp-scan-notes">${esc(ui("scan_notes_label"))}</label>
-          <input id="inp-scan-notes" type="text" value="${esc(
-            pendingMedia.userNotes || ""
-          )}" placeholder="${esc(ui("scan_notes_ph", "e.g. slight dent on left door, cold start..."))}" />
-        </div>
+        <details class="clean-details" ${hasOptionalScanTools ? "open" : ""}>
+          <summary>${esc(ui("optional_scan_tools_title", "Optional: Number Plate, Engine Sound & Notes"))}</summary>
+          <div class="clean-details-body">
+            <div class="grid-2" style="margin-bottom:10px">
+              <div class="field" style="margin-bottom:0">
+                <label for="inp-plate">${esc(ui("plate_hint_label"))}</label>
+                <input id="inp-plate" type="text" value="${esc(
+                  pendingMedia.plateHint || ""
+                )}" placeholder="MH12AB1234" />
+              </div>
+              <div class="field" style="margin-bottom:0">
+                <label>&nbsp;</label>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-audio-check" style="min-height:44px">
+                  🎙️ ${esc(
+                    pendingMedia.audioMetrics
+                      ? ui("sound_checked_btn", "Sound Checked ✓")
+                      : ui("listen_engine_btn", "Listen Engine (5s)")
+                  )}
+                </button>
+              </div>
+            </div>
 
-        <details style="margin-bottom:10px">
-          <summary class="muted" style="cursor:pointer;font-weight:700">${esc(ui("gemini_key_label"))}</summary>
-          <div class="field" style="margin-top:6px">
-            <input id="inp-gemini-key" type="password" placeholder="AIza... (optional, runs 100% free locally without it)" />
+            <div class="field">
+              <label for="inp-scan-notes">${esc(ui("scan_notes_label"))}</label>
+              <input id="inp-scan-notes" type="text" value="${esc(
+                pendingMedia.userNotes || ""
+              )}" placeholder="${esc(ui("scan_notes_ph", "e.g. slight dent on left door, cold start..."))}" />
+            </div>
+
+            <div class="field" style="margin-bottom:0">
+              <label for="inp-gemini-key">${esc(ui("gemini_key_label"))}</label>
+              <input id="inp-gemini-key" type="password" placeholder="AIza... (optional)" />
+            </div>
           </div>
         </details>
 
-        <button type="button" class="btn btn-accent" id="btn-run-scan">🔍 ${esc(ui("run_scan_btn"))}</button>
-
-        <div class="sample-row" style="margin-top:10px">
-          <button type="button" class="sample-btn" data-sample="clean_scooter">✅ ${esc(
-            ui("sample_clean")
-          )}</button>
-          <button type="button" class="sample-btn" data-sample="minor_bike_wear">🛠️ ${esc(
-            ui("sample_minor")
-          )}</button>
-          <button type="button" class="sample-btn" data-sample="bad_car_smoke_rust">🛑 ${esc(
-            ui("sample_bad")
-          )}</button>
+        <div style="margin-top:12px">
+          <div class="muted" style="font-size:12px;font-weight:700;margin-bottom:6px">${esc(
+            ui("sample_demos_label", "No vehicle nearby? Try a 1-tap demo:")
+          )}</div>
+          <div class="sample-row" style="margin-bottom:0">
+            <button type="button" class="sample-btn" data-sample="clean_scooter">✅ ${esc(
+              ui("sample_clean")
+            )}</button>
+            <button type="button" class="sample-btn" data-sample="minor_bike_wear">🛠️ ${esc(
+              ui("sample_minor")
+            )}</button>
+            <button type="button" class="sample-btn" data-sample="bad_car_smoke_rust">🛑 ${esc(
+              ui("sample_bad")
+            )}</button>
+          </div>
         </div>
       </div>
 
@@ -712,6 +788,9 @@
         <div class="part-chips">${manualPartChips}</div>
       </div>
     `;
+
+    const resetBtn = document.getElementById("btn-reset-check");
+    if (resetBtn) resetBtn.addEventListener("click", () => startFreshCheck(false));
 
     // Event bindings for tab-scan
     container.querySelectorAll("[data-vtype]").forEach((btn) => {
@@ -833,6 +912,18 @@
 
     container.querySelectorAll("[data-sample]").forEach((btn) => {
       btn.addEventListener("click", () => runSampleScan(btn.dataset.sample));
+    });
+
+    container.querySelectorAll("[data-edit-scan-cost]").forEach((inp) => {
+      inp.addEventListener("change", () => {
+        if (!state.scan_result) return;
+        const partObj = state.scan_result.damaged_parts.find((p) => p.id === inp.dataset.editScanCost);
+        if (partObj) {
+          partObj.estimated_repair_inr = Math.max(0, Number(inp.value) || 0);
+          recomputeTCOAndHeader();
+          renderScanTab();
+        }
+      });
     });
 
     container.querySelectorAll("[data-remove-part]").forEach((btn) => {
@@ -1104,24 +1195,75 @@
 
   async function runSampleScan(sampleId) {
     try {
+      let samplePresetId = "scooter_petrol";
+      let sampleVType = "two_wheeler";
+      let sampleTitle = ui("sample_clean_name", "2022 Honda Activa 6G (Sample)");
+      let sampleOdo = 14500;
+      let sampleAge = 3;
+      let samplePrice = 48000;
+      let samplePlate = "TN09 XX 3104";
+
+      if (sampleId === "minor_bike_wear") {
+        samplePresetId = "bike_petrol";
+        sampleVType = "two_wheeler";
+        sampleTitle = ui("sample_minor_name", "2021 Bajaj Pulsar 150 (Sample)");
+        sampleOdo = 24100;
+        sampleAge = 4;
+        samplePrice = 65000;
+        samplePlate = "KA05 XX 7719";
+      } else if (sampleId === "bad_car_smoke_rust") {
+        samplePresetId = "hatchback_petrol";
+        sampleVType = "four_wheeler";
+        sampleTitle = ui("sample_bad_name", "2019 Maruti Swift (Sample)");
+        sampleOdo = 68400;
+        sampleAge = 6;
+        samplePrice = 360000;
+        samplePlate = "MH12 XX 4821";
+      }
+
       const res = await fetch(
         `/api/scan/sample/${encodeURIComponent(sampleId)}?lang=${encodeURIComponent(
           state.language
-        )}&vehicle_type=${encodeURIComponent(state.vehicle_type)}`
+        )}&vehicle_type=${encodeURIComponent(sampleVType)}`
       );
       if (!res.ok) throw new Error("Sample failed");
-      state.scan_result = await res.json();
-      if (sampleId === "bad_car_smoke_rust") {
-        state.vehicle_type = "four_wheeler";
-        state.fuel_type = "petrol";
-      } else if (sampleId === "minor_bike_wear") {
-        state.vehicle_type = "two_wheeler";
-        state.fuel_type = "petrol";
+      const scanData = await res.json();
+
+      // Clear stale checklist repairs from prior vehicle checks so sample math is exact
+      const preset = (config.presets || []).find((p) => p.id === samplePresetId);
+      state.step_results = {};
+      activeStepId = null;
+      state.vehicle_type = sampleVType;
+      state.fuel_type = "petrol";
+      state.preset_id = samplePresetId;
+      state.title = sampleTitle;
+      if (preset) {
+        Object.assign(state.tco_input, {
+          vehicle_type: preset.vehicle_type,
+          fuel_type: preset.fuel_type,
+          preset_id: preset.id,
+          mileage_km_per_unit: preset.mileage_km_per_unit,
+          fuel_price_inr: preset.fuel_price_inr,
+          annual_service_inr: preset.annual_service_inr,
+          first_year_insurance_inr: preset.first_year_insurance_inr,
+          annual_insurance_inr: preset.annual_insurance_inr,
+          rto_transfer_inr: preset.rto_transfer_inr
+        });
       }
+      state.tco_input.vehicle_name = sampleTitle;
+      state.tco_input.asking_price_inr = samplePrice;
+      state.tco_input.vehicle_age_years = sampleAge;
+      state.tco_input.odometer_km = sampleOdo;
+      state.tco_input.negotiated_price_inr = null;
+      state.tco_input.extra_repair_buffer_inr = 0;
+      pendingMedia.plateHint = samplePlate;
+      pendingMedia.userNotes = "";
+
+      state.scan_result = scanData;
       recomputeTCOAndHeader();
-      renderScanTab();
+      renderAll();
       const box = document.getElementById("scan-alert-box");
-      if (box) box.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (_) {
       showToast("Failed to load sample scan.");
     }
@@ -1162,9 +1304,13 @@
           const pDone =
             pSteps.length > 0 &&
             pSteps.every((s) => state.step_results[s.id] && state.step_results[s.id].status !== "pending");
+          const pillTitle =
+            state.vehicle_type === "two_wheeler" && p.id === "controls"
+              ? ui("phase_controls_2w_title", p.title)
+              : p.title;
           return `<button type="button" class="phase-pill ${
             state.current_phase === p.id ? "active" : ""
-          } ${pDone ? "done" : ""}" data-phase="${esc(p.id)}">${p.order}. ${esc(p.title)}${
+          } ${pDone ? "done" : ""}" data-phase="${esc(p.id)}">${p.order}. ${esc(pillTitle)}${
             pDone ? " ✓" : ""
           }</button>`;
         })
@@ -1172,6 +1318,20 @@
       .join("");
 
     const activePhaseObj = wizardPhases.find((p) => p.id === state.current_phase) || {};
+    const isControls2W = state.vehicle_type === "two_wheeler" && activePhaseObj.id === "controls";
+    const activePhaseTitle = isControls2W
+      ? ui("phase_controls_2w_title", activePhaseObj.title)
+      : activePhaseObj.title;
+    const activePhaseDesc = isControls2W
+      ? ui("phase_controls_2w_desc", activePhaseObj.desc)
+      : activePhaseObj.desc;
+    const activePhaseIdx = wizardPhases.findIndex((p) => p.id === state.current_phase);
+    const isVeryLastStep =
+      activePhaseIdx === wizardPhases.length - 1 && stepIndex === phaseSteps.length - 1;
+    const hasPendingInPhase = phaseSteps.some(
+      (s) => !state.step_results[s.id] || state.step_results[s.id].status === "pending"
+    );
+
     let extraPhaseNotice = "";
     if (activePhaseObj.is_end_paperwork) {
       if (state.tco_input.has_major_dealbreaker) {
@@ -1198,14 +1358,24 @@
         ? currentStep.default_repair_2w
         : currentStep.default_repair_4w
       : 0;
+    const failRepair = Math.round(defaultRepair * 1.4);
 
     const stepDots = phaseSteps
       .map((s, i) => {
         const st = (state.step_results[s.id] && state.step_results[s.id].status) || "pending";
-        const icon = st === "pass" ? "✓" : st === "minor" ? "!" : st === "fail" ? "✕" : i + 1;
+        const badge =
+          st === "pass"
+            ? "✅ "
+            : st === "minor"
+            ? "⚠️ "
+            : st === "fail"
+            ? "🛑 "
+            : st === "skip"
+            ? "⏭️ "
+            : `${i + 1}. `;
         return `<button type="button" class="part-chip ${
           currentStep && s.id === currentStep.id ? "tagged" : ""
-        }" data-step-jump="${esc(s.id)}">${icon}. ${esc(s.title)}</button>`;
+        }" data-step-jump="${esc(s.id)}">${badge}${esc(s.title)}</button>`;
       })
       .join("");
 
@@ -1221,18 +1391,32 @@
 
     container.innerHTML = `
       <div class="phase-strip">${phasePills}</div>
-      <div class="step-progress"><div class="step-progress-fill" style="width:${pct}%"></div></div>
+      <div class="step-progress-row">
+        <div class="step-progress"><div class="step-progress-fill" style="width:${pct}%"></div></div>
+        <span class="step-progress-label">${esc(
+          ui("checked_progress_label", "Checked")
+        )}: ${completedAll}/${relevantSteps.length}</span>
+      </div>
       ${extraPhaseNotice}
 
       ${
         currentStep
           ? `
         <div class="card">
-          <div class="muted" style="margin:0 0 4px;font-weight:700">${esc(
-            activePhaseObj.title
-          )} • ${stepIndex + 1}/${phaseSteps.length}</div>
+          <div class="card-head-row" style="margin-bottom:6px">
+            <div class="muted" style="margin:0;font-weight:700">${esc(
+              activePhaseTitle
+            )} • ${stepIndex + 1}/${phaseSteps.length}</div>
+            ${
+              hasPendingInPhase
+                ? `<button type="button" class="mini-link-btn" id="btn-mark-phase-good">✅ ${esc(
+                    ui("mark_rest_good_btn", "Mark Remaining Good")
+                  )}</button>`
+                : ""
+            }
+          </div>
           <h2 class="card-title">${esc(currentStep.title)}</h2>
-          <p class="muted">${esc(activePhaseObj.desc)}</p>
+          <p class="muted">${esc(activePhaseDesc)}</p>
 
           <div class="guide-box guide-action">
             <span class="guide-label">👉 ${esc(ui("step_action_label"))}</span>
@@ -1250,16 +1434,22 @@
           <div class="status-grid">
             <button type="button" class="status-btn s-pass ${
               stepRecord.status === "pass" ? "selected" : ""
-            }" data-status="pass">✅ ${esc(ui("btn_pass"))}</button>
+            }" data-status="pass"><span>✅ ${esc(ui("btn_pass"))}</span></button>
             <button type="button" class="status-btn s-minor ${
               stepRecord.status === "minor" ? "selected" : ""
-            }" data-status="minor">⚠️ ${esc(ui("btn_minor"))}</button>
+            }" data-status="minor">
+              <span>⚠️ ${esc(ui("btn_minor"))}</span>
+              ${defaultRepair > 0 ? `<small>+${formatINR(defaultRepair)}</small>` : ""}
+            </button>
             <button type="button" class="status-btn s-fail ${
               stepRecord.status === "fail" ? "selected" : ""
-            }" data-status="fail">🛑 ${esc(ui("btn_fail"))}</button>
+            }" data-status="fail">
+              <span>🛑 ${esc(ui("btn_fail"))}</span>
+              ${failRepair > 0 ? `<small>+${formatINR(failRepair)}</small>` : ""}
+            </button>
             <button type="button" class="status-btn s-skip ${
               stepRecord.status === "skip" ? "selected" : ""
-            }" data-status="skip">⏭️ ${esc(ui("btn_skip"))}</button>
+            }" data-status="skip"><span>⏭️ ${esc(ui("btn_skip"))}</span></button>
           </div>
 
           ${
@@ -1286,7 +1476,7 @@
               ui("prev_step")
             )}</button>
             <button type="button" class="btn btn-primary" id="btn-next-step">${esc(
-              ui("next_step")
+              isVeryLastStep ? ui("finish_to_cost_btn", "See Final Cost & Deal") : ui("next_step")
             )} →</button>
           </div>
         </div>`
@@ -1299,6 +1489,32 @@
 
       ${transferGuideHtml}
     `;
+
+    const actPill = container.querySelector(".phase-pill.active");
+    if (actPill && typeof actPill.scrollIntoView === "function") {
+      actPill.scrollIntoView({ behavior: "auto", inline: "center", block: "nearest" });
+    }
+
+    const markRestBtn = document.getElementById("btn-mark-phase-good");
+    if (markRestBtn) {
+      markRestBtn.addEventListener("click", () => {
+        phaseSteps.forEach((s) => {
+          const cur = state.step_results[s.id];
+          if (!cur || cur.status === "pending") {
+            state.step_results[s.id] = {
+              step_id: s.id,
+              phase_id: s.phase_id,
+              status: "pass",
+              repair_cost_inr: 0,
+              note: (cur && cur.note) || ""
+            };
+          }
+        });
+        recomputeTCOAndHeader();
+        showToast(ui("mark_rest_toast", "Remaining checks in this phase marked Good."));
+        renderStepsTab();
+      });
+    }
 
     const backScan = document.getElementById("pill-back-scan");
     if (backScan) backScan.addEventListener("click", () => switchTab("scan"));
@@ -1410,25 +1626,111 @@
     const container = document.getElementById("tab-cost");
     const b = state.tco_breakdown || calculateTCOLocal(state.tco_input);
     const d = state.tco_input;
+    const prog = getInspectionProgress();
     const vTexts = (config && config.verdicts) || {};
     const reasonMap = vTexts.reasons || {};
+    const moUnit = ui("mo_unit", "mo");
+    const kmUnit = ui("km_unit", "km");
+    const mileageUnit =
+      state.fuel_type === "ev"
+        ? `${kmUnit}/kWh`
+        : state.fuel_type === "cng"
+        ? `${kmUnit}/kg`
+        : `${kmUnit}/L`;
 
-    let vTitle = vTexts.buy_title || "GOOD TO BUY";
-    let vSub = vTexts.buy_sub || "";
-    if (b.verdict_code === "walk_away") {
-      vTitle = vTexts.walk_away_title || "DO NOT BUY";
-      vSub = vTexts.walk_away_sub || "";
-    } else if (b.verdict_code === "negotiate") {
-      vTitle = vTexts.negotiate_title || "NEGOTIATE";
-      vSub = vTexts.negotiate_sub || "";
+    let verdictHeroHtml = "";
+    if (!prog.hasAnyEvaluation) {
+      verdictHeroHtml = `
+      <div class="verdict-hero v-pending">
+        <h2 style="margin:0 0 6px;font-size:19px">🔍 ${esc(
+          ui("pending_verdict_title", "NOT CHECKED YET")
+        )}</h2>
+        <p style="margin:0 0 10px;font-size:13.5px">${esc(
+          ui("pending_verdict_sub")
+        )}</p>
+        <button type="button" class="btn btn-accent btn-sm" id="btn-start-checking">${esc(
+          ui("pending_verdict_cta", "Start Scan or Checks")
+        )} →</button>
+      </div>`;
+    } else {
+      let vTitle = vTexts.buy_title || "GOOD TO BUY";
+      let vSub = vTexts.buy_sub || "";
+      if (b.verdict_code === "walk_away") {
+        vTitle = vTexts.walk_away_title || "DO NOT BUY";
+        vSub = vTexts.walk_away_sub || "";
+      } else if (b.verdict_code === "negotiate") {
+        vTitle = vTexts.negotiate_title || "NEGOTIATE";
+        vSub = vTexts.negotiate_sub || "";
+      }
+      const translatedReasons = (b.verdict_reasons || []).map((r) => reasonMap[r] || r);
+      verdictHeroHtml = `
+      <div class="verdict-hero v-${esc(b.verdict_code)}">
+        <h2 style="margin:0 0 6px;font-size:19px">${esc(vTitle)}</h2>
+        <p style="margin:0 0 8px;font-size:13.5px">${esc(vSub)}</p>
+        <ul style="margin:0;padding-left:18px;font-size:13px">
+          ${translatedReasons.map((r) => `<li>${esc(r)}</li>`).join("")}
+        </ul>
+      </div>`;
     }
 
-    const translatedReasons = (b.verdict_reasons || []).map((r) => reasonMap[r] || r);
+    const usingOfferPrice =
+      d.negotiated_price_inr !== null && d.negotiated_price_inr !== undefined;
+
+    const offerBannerHtml =
+      b.verdict_code === "walk_away" && prog.hasAnyEvaluation
+        ? `
+      <div class="offer-box offer-walk">
+        <div>
+          <small style="color:#fecaca">${esc(ui("repairs_label"))}</small>
+          <strong style="color:#fff">${formatINR(b.immediate_repairs_inr)}</strong>
+        </div>
+        <div style="text-align:right;max-width:62%">
+          <span style="font-size:12.5px;font-weight:700;color:#fee2e2;line-height:1.3;display:block">${esc(
+            ui("walk_away_offer_note")
+          )}</span>
+        </div>
+      </div>`
+        : `
+      <div class="offer-box">
+        <div>
+          <small>${esc(ui("target_offer_label"))}</small>
+          <strong>${formatINR(b.target_offer_inr)}</strong>
+        </div>
+        <div style="text-align:right">
+          <small>${esc(ui("save_by_bargaining"))}</small>
+          <span style="font-size:16px;font-weight:800;color:#fbbf24">${formatINR(
+            b.suggested_discount_inr
+          )}</span>
+        </div>
+      </div>`;
+
+    const basisToggleHtml =
+      b.suggested_discount_inr > 0 && b.verdict_code !== "walk_away"
+        ? `
+      <div class="basis-bar">
+        <span style="font-size:12px;font-weight:700;color:var(--muted)">${esc(
+          ui("calc_basis_label", "Calculate cost at:")
+        )}</span>
+        <div class="basis-pills">
+          <button type="button" class="basis-btn ${!usingOfferPrice ? "active" : ""}" data-basis="asking">${esc(
+            ui("calc_at_asking_btn", "Asking Price")
+          )}</button>
+          <button type="button" class="basis-btn ${usingOfferPrice ? "active" : ""}" data-basis="offer">${esc(
+            ui("calc_at_offer_btn", "Target Offer")
+          )}</button>
+        </div>
+      </div>`
+        : "";
+
     const totalGross = Math.max(1, b.gross_spend_inr);
     const segs = [
       { k: ui("purchase_label", "Purchase"), val: b.effective_purchase_price_inr, color: "#0f172a" },
       { k: ui("repairs_label", "Repairs"), val: b.immediate_repairs_inr, color: "#ef4444" },
-      { k: ui("rto_ins_label", "RTO + Ins"), val: b.rto_transfer_inr + b.first_year_insurance_inr + b.total_ongoing_insurance_puc_inr, color: "#6366f1" },
+      {
+        k: ui("rto_all_ins_label", "RTO + All Insurance & PUC"),
+        val: b.rto_transfer_inr + b.first_year_insurance_inr + b.total_ongoing_insurance_puc_inr,
+        color: "#6366f1"
+      },
       { k: ui("fuel_label", "Fuel"), val: b.total_fuel_inr, color: "#f59e0b" },
       { k: ui("service_label", "Service"), val: b.total_maintenance_inr, color: "#10b981" }
     ];
@@ -1463,27 +1765,11 @@
       )
       .join("");
 
-    container.innerHTML = `
-      <div class="verdict-hero v-${esc(b.verdict_code)}">
-        <h2 style="margin:0 0 6px;font-size:19px">${esc(vTitle)}</h2>
-        <p style="margin:0 0 8px;font-size:13.5px">${esc(vSub)}</p>
-        <ul style="margin:0;padding-left:18px;font-size:13px">
-          ${translatedReasons.map((r) => `<li>${esc(r)}</li>`).join("")}
-        </ul>
-      </div>
+    const purchaseRowLabel = usingOfferPrice ? ui("target_offer_label") : ui("asking_label");
 
-      <div class="offer-box">
-        <div>
-          <small>${esc(ui("target_offer_label"))}</small>
-          <strong>${formatINR(b.target_offer_inr)}</strong>
-        </div>
-        <div style="text-align:right">
-          <small>${esc(ui("save_by_bargaining"))}</small>
-          <span style="font-size:16px;font-weight:800;color:#fbbf24">${formatINR(
-            b.suggested_discount_inr
-          )}</span>
-        </div>
-      </div>
+    container.innerHTML = `
+      ${verdictHeroHtml}
+      ${offerBannerHtml}
 
       <div class="tco-summary-grid">
         <div class="tco-kpi">
@@ -1492,11 +1778,14 @@
         </div>
         <div class="tco-kpi">
           <span>${esc(ui("monthly_cost_label"))}</span>
-          <strong>${formatINR(b.effective_monthly_inr)}</strong>
+          <strong>${formatINR(b.effective_monthly_inr)}/${esc(moUnit)}</strong>
+          <small style="display:block;font-size:10px;color:var(--muted)">${esc(
+            ui("after_resale_hint", "After resale")
+          )}</small>
         </div>
         <div class="tco-kpi">
           <span>${esc(ui("per_km_label"))}</span>
-          <strong>₹${b.cost_per_km_inr}/km</strong>
+          <strong>₹${b.cost_per_km_inr}/${esc(kmUnit)}</strong>
         </div>
       </div>
 
@@ -1504,11 +1793,12 @@
         <h3 class="card-title">${esc(ui("cost_title"))} (${d.ownership_years} ${esc(
       ui("yrs_unit", "yrs")
     )})</h3>
+        ${basisToggleHtml}
         <div class="cost-bar">${barHtml}</div>
         <div class="cost-legend">${legendHtml}</div>
         <div style="margin-top:12px">
-          <div class="row-line"><span>${esc(ui("asking_label"))}</span><strong>${formatINR(
-      b.asking_price_inr
+          <div class="row-line"><span>${esc(purchaseRowLabel)}</span><strong>${formatINR(
+      b.effective_purchase_price_inr
     )}</strong></div>
           <div class="row-line"><span>${esc(ui("repairs_label"))}</span><strong>${formatINR(
       b.immediate_repairs_inr
@@ -1516,9 +1806,14 @@
           <div class="row-line"><span>${esc(ui("rto_ins_label", "RTO + 1st Yr Insurance"))}</span><strong>${formatINR(
             b.rto_transfer_inr + b.first_year_insurance_inr
           )}</strong></div>
-          <div class="row-line"><span>${esc(ui("ongoing_total_label"))}</span><strong>${formatINR(
-      b.ongoing_total_inr
-    )}</strong></div>
+          <div class="row-line"><span>${esc(ui("fuel_label"))} (${d.ownership_years} ${esc(
+      ui("yrs_unit", "yrs")
+    )})</span><strong>${formatINR(b.total_fuel_inr)}</strong></div>
+          <div class="row-line"><span>${esc(
+            ui("service_renewals_label", "Service, Renewals & PUC")
+          )}</span><strong>${formatINR(
+            b.total_maintenance_inr + b.total_ongoing_insurance_puc_inr
+          )}</strong></div>
           <div class="row-line"><span>${esc(ui("resale_label"))}</span><strong style="color:var(--ok)">- ${formatINR(
       b.estimated_resale_inr
     )}</strong></div>
@@ -1548,49 +1843,59 @@
             <label for="tco-monthly-km">${esc(ui("monthly_km_label"))}</label>
             <input id="tco-monthly-km" type="number" inputmode="numeric" value="${esc(d.monthly_km)}" />
           </div>
-          <div class="field">
-            <label for="tco-mileage">${esc(ui("mileage_label"))}</label>
+          <div class="field" style="margin-bottom:0">
+            <label for="tco-mileage">${esc(ui("mileage_base_label", "Real Mileage"))} (${esc(
+      mileageUnit
+    )})</label>
             <input id="tco-mileage" type="number" step="0.5" inputmode="decimal" value="${esc(
               d.mileage_km_per_unit
             )}" />
           </div>
-          <div class="field">
+          <div class="field" style="margin-bottom:0">
             <label for="tco-fuel-price">${esc(ui("fuel_price_label"))}</label>
             <input id="tco-fuel-price" type="number" step="0.5" inputmode="decimal" value="${esc(
               d.fuel_price_inr
             )}" />
           </div>
-          <div class="field">
-            <label for="tco-service">${esc(ui("annual_service_label"))}</label>
-            <input id="tco-service" type="number" inputmode="numeric" value="${esc(
-              d.annual_service_inr
-            )}" />
-          </div>
-          <div class="field">
-            <label for="tco-rto">${esc(ui("rto_label"))}</label>
-            <input id="tco-rto" type="number" inputmode="numeric" value="${esc(
-              d.rto_transfer_inr
-            )}" />
-          </div>
-          <div class="field">
-            <label for="tco-first-ins">${esc(ui("first_ins_label"))}</label>
-            <input id="tco-first-ins" type="number" inputmode="numeric" value="${esc(
-              d.first_year_insurance_inr
-            )}" />
-          </div>
-          <div class="field">
-            <label for="tco-ann-ins">${esc(ui("annual_ins_label"))}</label>
-            <input id="tco-ann-ins" type="number" inputmode="numeric" value="${esc(
-              d.annual_insurance_inr
-            )}" />
-          </div>
         </div>
-        <div class="field" style="margin-bottom:0">
-          <label for="tco-extra-buf">${esc(ui("extra_buffer_label", "Extra Repair Buffer (₹)"))}</label>
-          <input id="tco-extra-buf" type="number" inputmode="numeric" value="${esc(
-            d.extra_repair_buffer_inr
-          )}" />
-        </div>
+
+        <details class="clean-details">
+          <summary>${esc(ui("edit_fees_title", "Edit Service, RTO & Insurance Fees"))}</summary>
+          <div class="clean-details-body">
+            <div class="grid-2">
+              <div class="field">
+                <label for="tco-service">${esc(ui("annual_service_label"))}</label>
+                <input id="tco-service" type="number" inputmode="numeric" value="${esc(
+                  d.annual_service_inr
+                )}" />
+              </div>
+              <div class="field">
+                <label for="tco-rto">${esc(ui("rto_label"))}</label>
+                <input id="tco-rto" type="number" inputmode="numeric" value="${esc(
+                  d.rto_transfer_inr
+                )}" />
+              </div>
+              <div class="field">
+                <label for="tco-first-ins">${esc(ui("first_ins_label"))}</label>
+                <input id="tco-first-ins" type="number" inputmode="numeric" value="${esc(
+                  d.first_year_insurance_inr
+                )}" />
+              </div>
+              <div class="field">
+                <label for="tco-ann-ins">${esc(ui("annual_ins_label"))}</label>
+                <input id="tco-ann-ins" type="number" inputmode="numeric" value="${esc(
+                  d.annual_insurance_inr
+                )}" />
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:0">
+              <label for="tco-extra-buf">${esc(ui("extra_buffer_label", "Extra Repair Buffer (₹)"))}</label>
+              <input id="tco-extra-buf" type="number" inputmode="numeric" value="${esc(
+                d.extra_repair_buffer_inr
+              )}" />
+            </div>
+          </div>
+        </details>
       </div>
 
       <div class="card">
@@ -1619,6 +1924,23 @@
         ui("print_pdf")
       )}</button>
     `;
+
+    const startChkBtn = document.getElementById("btn-start-checking");
+    if (startChkBtn) {
+      startChkBtn.addEventListener("click", () => switchTab("scan"));
+    }
+
+    container.querySelectorAll("[data-basis]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.dataset.basis === "offer") {
+          state.tco_input.negotiated_price_inr = b.target_offer_inr;
+        } else {
+          state.tco_input.negotiated_price_inr = null;
+        }
+        recomputeTCOAndHeader();
+        renderCostTab();
+      });
+    });
 
     const bindTcoField = (id, key, isFloat = false) => {
       const el = document.getElementById(id);
@@ -1696,31 +2018,71 @@
       }
     } catch (_) {}
 
+    const isOnline = typeof navigator === "undefined" || navigator.onLine !== false;
+    const statusBadge = `<span class="status-chip ${isOnline ? "" : "offline"}">● ${esc(
+      ui("offline_ready_badge", "Offline-Ready")
+    )}</span>`;
+
     const listHtml = items.length
       ? items
           .map((item) => {
             const b = item.tco_breakdown || {};
+            const ti = item.tco_input || {};
+            const hasEval =
+              Boolean(item.scan_result) ||
+              Object.values(item.step_results || {}).some((r) => r && r.status !== "pending");
             const vCode = b.verdict_code || "negotiate";
-            const pillCls =
-              vCode === "walk_away" ? "pill-walk" : vCode === "buy" ? "pill-buy" : "pill-negotiate";
-            const vLabel =
-              vCode === "walk_away"
-                ? (config.verdicts && config.verdicts.walk_away_title) || "DO NOT BUY"
-                : vCode === "buy"
-                ? (config.verdicts && config.verdicts.buy_title) || "GOOD TO BUY"
-                : (config.verdicts && config.verdicts.negotiate_title) || "NEGOTIATE";
+            const pillCls = !hasEval
+              ? "pill-pending"
+              : vCode === "walk_away"
+              ? "pill-walk"
+              : vCode === "buy"
+              ? "pill-buy"
+              : "pill-negotiate";
+            const vLabel = !hasEval
+              ? ui("pending_verdict_title", "NOT CHECKED YET")
+              : vCode === "walk_away"
+              ? (config.verdicts && config.verdicts.walk_away_title) || "DO NOT BUY"
+              : vCode === "buy"
+              ? (config.verdicts && config.verdicts.buy_title) || "GOOD TO BUY"
+              : (config.verdicts && config.verdicts.negotiate_title) || "NEGOTIATE";
+
+            const checkedCnt = Object.values(item.step_results || {}).filter(
+              (r) => r && r.status !== "pending"
+            ).length;
+            const odoText = ti.odometer_km
+              ? `${Number(ti.odometer_km).toLocaleString("en-IN")} ${ui("km_unit", "km")}`
+              : "";
+            const dateText = item.updated_at
+              ? new Date(item.updated_at).toLocaleDateString(undefined, {
+                  day: "numeric",
+                  month: "short"
+                })
+              : "";
+            const metaBits = [
+              ui(item.fuel_type || "petrol"),
+              odoText,
+              checkedCnt ? `${checkedCnt} ${ui("checked_progress_label", "Checked")}` : "",
+              dateText
+            ].filter(Boolean);
+
             return `
             <div class="card">
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
                 <div>
-                  <strong>${esc(item.title || "Used Vehicle")}</strong>
+                  <strong>${item.id === state.id ? "● " : ""}${esc(item.title || "Used Vehicle")}</strong>
                   <div class="muted" style="margin:2px 0">
-                    ${formatINR((item.tco_input && item.tco_input.asking_price_inr) || 0)} • ${esc(
+                    ${formatINR(ti.asking_price_inr || 0)} • ${esc(
               ui("target_offer_label")
-            )}: ${formatINR(
-              b.target_offer_inr || 0
-            )}
+            )}: ${formatINR(b.target_offer_inr || 0)}
                   </div>
+                  ${
+                    metaBits.length
+                      ? `<div class="muted" style="margin:2px 0;font-size:11.5px">${esc(
+                          metaBits.join(" • ")
+                        )}</div>`
+                      : ""
+                  }
                 </div>
                 <span class="verdict-pill ${pillCls}">${esc(vLabel)}</span>
               </div>
@@ -1739,7 +2101,10 @@
 
     container.innerHTML = `
       <div class="card">
-        <h2 class="card-title">${esc(ui("saved_title"))}</h2>
+        <div class="card-head-row">
+          <h2 class="card-title">${esc(ui("saved_title"))}</h2>
+          ${statusBadge}
+        </div>
         <button type="button" class="btn btn-primary" id="btn-new-check">+ ${esc(
           ui("new_check")
         )}</button>
@@ -1748,19 +2113,7 @@
     `;
 
     document.getElementById("btn-new-check").addEventListener("click", () => {
-      const lang = state.language;
-      state = defaultSession(lang);
-      (pendingMedia.photoPreviews || []).forEach((u) => URL.revokeObjectURL(u));
-      pendingMedia = {
-        videoFile: null,
-        imageFiles: [],
-        photoPreviews: [],
-        audioMetrics: null,
-        plateHint: "",
-        userNotes: ""
-      };
-      recomputeTCOAndHeader();
-      renderAll();
+      startFreshCheck(false);
       switchTab("scan");
     });
 
@@ -1769,8 +2122,10 @@
         const found = items.find((x) => x.id === btn.dataset.loadId);
         if (found) {
           state = found;
+          relocalizeScanInState();
           recomputeTCOAndHeader();
           renderAll();
+          showToast(ui("loaded_toast", "Loaded saved check."));
           switchTab("cost");
         }
       });
@@ -1806,6 +2161,8 @@
         ? (config.verdicts && config.verdicts.negotiate_title) || "NEGOTIATE"
         : (config.verdicts && config.verdicts.buy_title) || "GOOD TO BUY";
 
+    const moUnit = ui("mo_unit", "mo");
+    const kmUnit = ui("km_unit", "km");
     const lines = [
       `*${ui("app_name")}: ${title}*`,
       `Verdict: *${verdict}*`,
@@ -1814,7 +2171,7 @@
       `${ui("target_offer_label")}: *${formatINR(b.target_offer_inr)}*`,
       `${ui("net_tco_label")} (${state.tco_input.ownership_years} ${ui("yrs_unit", "yrs")}): ${formatINR(
         b.net_tco_inr
-      )} (${formatINR(b.effective_monthly_inr)}/mo | ₹${b.cost_per_km_inr}/km)`
+      )} (${formatINR(b.effective_monthly_inr)}/${moUnit} | ₹${b.cost_per_km_inr}/${kmUnit})`
     ];
     if (scanParts.length) {
       lines.push("Scan Issues:");
@@ -1856,6 +2213,8 @@
       })
       .join("");
 
+    const moUnit = ui("mo_unit", "mo");
+    const kmUnit = ui("km_unit", "km");
     pr.innerHTML = `
       <h1>${esc(ui("app_name"))} — ${esc(state.title || state.preset_id)}</h1>
       <p><strong>${esc(ui("asking_label"))}:</strong> ${formatINR(b.asking_price_inr)} |
@@ -1863,7 +2222,7 @@
          <strong>${esc(ui("target_offer_label"))}:</strong> ${formatINR(b.target_offer_inr)}</p>
       <p><strong>${esc(ui("net_tco_label"))}:</strong> ${formatINR(b.net_tco_inr)} (${formatINR(
       b.effective_monthly_inr
-    )}/mo | ₹${b.cost_per_km_inr}/km)</p>
+    )}/${esc(moUnit)} | ₹${b.cost_per_km_inr}/${esc(kmUnit)})</p>
       ${
         scanParts.length
           ? `<h3>${esc(ui("damaged_parts_title"))}</h3><ul>${scanParts
@@ -1891,7 +2250,7 @@
     if (tab === "steps") renderStepsTab();
     if (tab === "cost") renderCostTab();
     if (tab === "saved") renderSavedTab();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   }
 
   function renderAll() {
@@ -1989,6 +2348,12 @@
     });
 
     document.getElementById("live-deal-bar").addEventListener("click", () => switchTab("cost"));
+    window.addEventListener("online", () => {
+      if (activeTab === "saved") renderSavedTab();
+    });
+    window.addEventListener("offline", () => {
+      if (activeTab === "saved") renderSavedTab();
+    });
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});

@@ -13,32 +13,34 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Header -->
-    <header class="top-bar no-print">
-      <div class="brand">
-        <span class="brand-badge">GC</span>
-        <div>
-          <h1 id="hdr-app-name">GaadiCheck</h1>
-          <p id="hdr-app-tagline" class="brand-sub">2nd Hand Car &amp; Bike Checker</p>
+    <div class="sticky-chrome no-print">
+      <!-- Top Header -->
+      <header class="top-bar">
+        <div class="brand">
+          <span class="brand-badge">GC</span>
+          <div>
+            <h1 id="hdr-app-name">GaadiCheck</h1>
+            <p id="hdr-app-tagline" class="brand-sub">2nd Hand Car &amp; Bike Checker</p>
+          </div>
         </div>
-      </div>
-      <div class="lang-box">
-        <select id="lang-select" aria-label="Language"></select>
-      </div>
-    </header>
+        <div class="lang-box">
+          <select id="lang-select" aria-label="Language"></select>
+        </div>
+      </header>
 
-    <!-- Sticky Live Verdict & Target Offer Pill -->
-    <button id="live-deal-bar" class="live-deal-bar no-print" type="button">
-      <div class="deal-metric">
-        <span class="deal-k" id="bar-offer-label">Fair Target Offer</span>
-        <strong class="deal-v" id="bar-offer-value">₹4,20,000</strong>
-      </div>
-      <div class="deal-metric">
-        <span class="deal-k" id="bar-repairs-label">Repairs</span>
-        <strong class="deal-v" id="bar-repairs-value">₹0</strong>
-      </div>
-      <span id="bar-verdict-pill" class="verdict-pill pill-buy">GOOD TO BUY</span>
-    </button>
+      <!-- Sticky Live Verdict & Target Offer Pill -->
+      <button id="live-deal-bar" class="live-deal-bar" type="button">
+        <div class="deal-metric">
+          <span class="deal-k" id="bar-offer-label">Fair Target Offer</span>
+          <strong class="deal-v" id="bar-offer-value">₹4,20,000</strong>
+        </div>
+        <div class="deal-metric">
+          <span class="deal-k" id="bar-repairs-label">Repairs</span>
+          <strong class="deal-v" id="bar-repairs-value">₹0</strong>
+        </div>
+        <span id="bar-verdict-pill" class="verdict-pill pill-pending">NOT CHECKED YET</span>
+      </button>
+    </div>
 
     <!-- Main Scrollable Tab Views -->
     <main id="main-content" class="main-content">

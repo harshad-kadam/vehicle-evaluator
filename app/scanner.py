@@ -916,8 +916,7 @@ def get_sample_scan(sample_id: str, vehicle_type: str = "four_wheeler") -> ScanR
             keyframe_thumbnails=[],
         )
 
-    # Default: clean_scooter
-    is_2w = vehicle_type == "two_wheeler"
+    # Default: clean_scooter (always represents a clean 2-wheeler scooter demo)
     return ScanResult(
         scan_id="sample-clean",
         engine_used="sample",
@@ -930,17 +929,17 @@ def get_sample_scan(sample_id: str, vehicle_type: str = "four_wheeler") -> ScanR
             "and engine sound is smooth. Continue with the stepwise checks below."
         ),
         vehicle_details=DetectedVehicleDetails(
-            vehicle_type_guess="2-Wheeler (Scooter)" if is_2w else "4-Wheeler (Compact Car)",
-            body_style_guess="Gearless Scooter" if is_2w else "Compact Hatchback",
+            vehicle_type_guess="2-Wheeler (Scooter)",
+            body_style_guess="Gearless Scooter",
             dominant_color="White",
             registration_plate_hint="TN09 XX 3104 (Sample)",
             state_rto_hint="TN (Tamil Nadu)",
-            odometer_hint="14,500 km" if is_2w else "32,000 km",
+            odometer_hint="14,500 km",
             lighting_quality="Clear & well lit",
             frames_analyzed=8,
             audio_checked=True,
             engine_sound_status="Smooth, quiet cold idle",
-            notes=["Sample clean vehicle scan ready for stepwise inspection."],
+            notes=["Sample clean scooter scan ready for stepwise inspection."],
         ),
         damaged_parts=[],
         total_scan_repair_inr=0,

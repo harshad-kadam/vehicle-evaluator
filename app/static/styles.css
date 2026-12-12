@@ -25,6 +25,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  scroll-padding-top: 132px;
+}
+
 html, body {
   margin: 0;
   padding: 0;
@@ -45,18 +49,23 @@ html, body {
   position: relative;
 }
 
-/* Header */
-.top-bar {
+/* Sticky Header + Live Bar Wrapper */
+.sticky-chrome {
   position: sticky;
   top: 0;
   z-index: 30;
+  background: var(--bg);
+}
+
+/* Header */
+.top-bar {
   background: var(--brand);
   color: #fff;
-  padding: 10px 14px;
+  padding: 8px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .brand {
@@ -97,10 +106,8 @@ html, body {
 .brand-sub {
   margin: 0;
   font-size: 11px;
+  line-height: 1.22;
   color: #cbd5e1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .lang-box {
@@ -112,17 +119,14 @@ html, body {
   color: #fff;
   border: 1px solid #475569;
   border-radius: 10px;
-  padding: 7px 10px;
+  padding: 6px 8px;
   font-size: 13px;
   font-weight: 600;
-  max-width: 132px;
+  max-width: 114px;
 }
 
 /* Sticky Live Deal Bar */
 .live-deal-bar {
-  position: sticky;
-  top: 56px;
-  z-index: 25;
   width: 100%;
   background: #ffffff;
   border: none;
@@ -168,10 +172,11 @@ html, body {
 .pill-buy { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); }
 .pill-negotiate { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
 .pill-walk { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger-border); }
+.pill-pending { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
 
 /* Main Content */
 .main-content {
-  padding: 12px 12px 92px;
+  padding: 12px 12px 116px;
   flex: 1;
 }
 
@@ -193,6 +198,50 @@ html, body {
   font-size: 16px;
   font-weight: 800;
   color: var(--ink);
+}
+
+.card-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.card-head-row .card-title {
+  margin: 0;
+}
+
+.mini-link-btn {
+  border: 1px solid var(--line);
+  background: #f8fafc;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--ok-bg);
+  color: var(--ok);
+  border: 1px solid var(--ok-border);
+}
+
+.status-chip.offline {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: var(--warn-border);
 }
 
 .muted {
@@ -272,24 +321,21 @@ html, body {
   border-color: var(--brand);
 }
 
-/* Preset Horizontal Scroll Pills */
-.preset-strip {
-  display: flex;
+/* Preset 2-Column Responsive Grid */
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: none;
 }
-.preset-strip::-webkit-scrollbar { display: none; }
 
 .preset-chip {
-  flex: 0 0 auto;
-  padding: 8px 12px;
+  padding: 8px 10px;
   border-radius: 12px;
   border: 1.5px solid var(--line);
   background: #f8fafc;
   text-align: left;
   cursor: pointer;
+  min-width: 0;
 }
 
 .preset-chip.active {
@@ -612,13 +658,76 @@ html, body {
   color: #fff;
 }
 
+.clean-details {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafc;
+  padding: 8px 11px;
+  margin: 10px 0 0;
+}
+
+.clean-details summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.clean-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.clean-details summary::after {
+  content: "▾";
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.clean-details[open] summary::after {
+  content: "▴";
+}
+
+.clean-details-body {
+  padding-top: 10px;
+}
+
+.inline-cost-input {
+  width: 82px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: right;
+  background: #fff;
+  color: var(--ink);
+}
+
 /* Wizard Step Card */
+.step-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
 .step-progress {
-  height: 6px;
+  flex: 1;
+  height: 7px;
   background: #e2e8f0;
   border-radius: 999px;
   overflow: hidden;
-  margin-bottom: 12px;
+}
+
+.step-progress-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
 }
 
 .step-progress-fill {
@@ -656,12 +765,25 @@ html, body {
 
 .status-btn {
   min-height: 48px;
+  padding: 6px 8px;
   border-radius: 12px;
   border: 2px solid var(--line);
   background: #fff;
   font-weight: 800;
-  font-size: 14px;
+  font-size: 13.5px;
   cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.2;
+}
+
+.status-btn small {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.78;
 }
 
 .status-btn.s-pass.selected { background: var(--ok); color: #fff; border-color: var(--ok); }
@@ -703,6 +825,7 @@ html, body {
 .verdict-hero.v-buy { background: var(--ok-bg); border-color: #10b981; color: #064e3b; }
 .verdict-hero.v-negotiate { background: var(--warn-bg); border-color: #f59e0b; color: #78350f; }
 .verdict-hero.v-walk_away { background: var(--danger-bg); border-color: #ef4444; color: #7f1d1d; }
+.verdict-hero.v-pending { background: #fff; border-color: #94a3b8; color: var(--ink); }
 
 .offer-box {
   background: #0f172a;
@@ -712,7 +835,47 @@ html, body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   margin-bottom: 12px;
+}
+
+.offer-box.offer-walk {
+  background: #450a0a;
+  border: 1px solid #ef4444;
+}
+
+.basis-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.basis-pills {
+  display: inline-flex;
+  background: #e2e8f0;
+  border-radius: 999px;
+  padding: 3px;
+  gap: 3px;
+}
+
+.basis-btn {
+  border: none;
+  background: transparent;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.basis-btn.active {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
 }
 
 .offer-box small { display: block; color: #cbd5e1; font-size: 12px; }
@@ -814,7 +977,7 @@ html, body {
 }
 
 .nav-icon { font-size: 18px; line-height: 1.1; }
-.nav-label { font-size: 11px; }
+.nav-label { font-size: 10.5px; line-height: 1.15; text-align: center; }
 
 .nav-badge {
   position: absolute;
@@ -828,20 +991,23 @@ html, body {
   border-radius: 999px;
 }
 
-/* Toast */
+/* Toast — positioned right below sticky header so bottom buttons stay unobstructed */
 .toast {
   position: fixed;
-  bottom: 80px;
+  top: 126px;
   left: 50%;
   transform: translateX(-50%);
+  max-width: calc(100% - 28px);
+  text-align: center;
   background: #0f172a;
   color: #fff;
-  padding: 10px 16px;
+  padding: 9px 16px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
   z-index: 60;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
 }
 
 .hidden { display: none !important; }
