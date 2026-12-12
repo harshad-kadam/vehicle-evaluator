@@ -1,0 +1,341 @@
+{
+  "meta": {
+    "code": "en",
+    "name": "English",
+    "native_name": "English"
+  },
+  "ui": {
+    "app_name": "GaadiCheck",
+    "app_tagline": "Used Car & Bike Checker + Cost",
+    "nav_scan": "Setup & Scan",
+    "nav_steps": "Check Steps",
+    "nav_cost": "Cost & Deal",
+    "nav_saved": "Saved",
+    "choose_language": "Language",
+    "setup_title": "1. Quick Vehicle Setup",
+    "vehicle_type": "Vehicle Type",
+    "two_wheeler": "2-Wheeler (Bike / Scooter)",
+    "four_wheeler": "4-Wheeler (Car / SUV)",
+    "fuel_type": "Fuel / Power",
+    "petrol": "Petrol",
+    "diesel": "Diesel",
+    "cng": "CNG",
+    "ev": "Electric (EV)",
+    "quick_preset": "Pick Similar Vehicle Preset",
+    "vehicle_name": "Vehicle Name / Model",
+    "vehicle_name_ph": "e.g. 2021 Honda Activa 6G / Swift VXi",
+    "asking_price": "Seller Asking Price (₹)",
+    "age_years": "Vehicle Age (Years)",
+    "odometer_km": "Odometer Reading (km)",
+    "start_scan_btn": "Next: Scan Vehicle Condition",
+    "scan_title": "2. Mobile Video & Condition Scan",
+    "scan_subtitle": "Walk slowly around the vehicle and start the engine. Free local scan spots damage & major risks right away.",
+    "record_video": "Record / Pick Walkaround Video",
+    "take_photos": "Or Pick / Take Photos",
+    "sample_clean": "Try Sample: Clean Scooter",
+    "sample_minor": "Try Sample: Bike (Minor Wear)",
+    "sample_bad": "Try Sample: Car (Major Smoke & Rust)",
+    "plate_hint_label": "Number Plate (Optional, e.g. MH12AB1234)",
+    "scan_notes_label": "Anything you noticed while filming?",
+    "gemini_key_label": "Optional Free Gemini AI Key (extra visual check)",
+    "run_scan_btn": "Analyze Video / Photos Now",
+    "scanning_msg": "Checking frames & engine sound...",
+    "do_not_buy_banner_title": "STOP — DO NOT BUY THIS VEHICLE",
+    "do_not_buy_banner_sub": "Major problem detected in the scan. Walk away now before wasting time on paperwork.",
+    "scan_clean_banner": "Scan Looks Good — No Major Dealbreaker Found",
+    "scan_minor_banner": "Minor Issues Found — Use These to Negotiate Price",
+    "vehicle_details_title": "Detected Vehicle Details",
+    "damaged_parts_title": "Damaged Parts & Repair Estimate",
+    "no_damage_found": "No visible body damage, heavy rust, or smoke spotted.",
+    "tap_part_title": "Tap Any Part If You See Damage",
+    "continue_steps_btn": "Continue to Stepwise Checks",
+    "stop_walk_away_btn": "Mark Walk Away & Save",
+    "step_action_label": "What to do right now",
+    "step_good_label": "Looks Good",
+    "step_red_label": "Red Flag",
+    "btn_pass": "Good",
+    "btn_minor": "Minor Issue",
+    "btn_fail": "Major Problem",
+    "btn_skip": "Skip",
+    "repair_est_label": "Repair Cost (₹)",
+    "note_label": "Your Note",
+    "prev_step": "Back",
+    "next_step": "Next Step",
+    "paperwork_end_notice": "Final Phase: Only check papers & ownership transfer because physical checks come first.",
+    "paperwork_warning_if_bad": "Heads up: You already found major mechanical problems! Walk away unless they are fixed first.",
+    "transfer_guide_title": "Step-by-Step Ownership Transfer Guide (India)",
+    "transfer_steps": [
+      "1. Match Chassis & Engine numbers stamped on the vehicle with the RC card or mParivahan app.",
+      "2. Check if 'Hypothecation' (bank loan) is still active — demand original Bank NOC + Form 35 before paying.",
+      "3. Check pending traffic e-Challans on Parivahan website / mParivahan.",
+      "4. Sign 2 copies of Form 29 + 1 copy of Form 30 with seller's PAN/Aadhaar copy and photos.",
+      "5. Submit online on Parivahan (Aadhaar e-Sign in supported states) or at buyer's RTO with valid Insurance & PUC.",
+      "6. Buying from another state? Seller must first give RTO NOC (Form 28), and you pay state road tax again."
+    ],
+    "cost_title": "True Ownership Cost & Final Deal",
+    "target_offer_label": "Fair Target Offer",
+    "save_by_bargaining": "Ask seller to reduce",
+    "asking_label": "Asking Price",
+    "repairs_label": "Immediate Repairs",
+    "rto_label": "RTO Transfer Fee (₹)",
+    "first_ins_label": "1st Year Insurance (₹)",
+    "upfront_total_label": "Total Cash Needed Day 1",
+    "years_keep_label": "How many years will you keep it?",
+    "monthly_km_label": "Monthly Running (km)",
+    "mileage_label": "Real Mileage (km/L or km/kWh)",
+    "fuel_price_label": "Fuel / Power Price (₹)",
+    "annual_service_label": "Yearly Service Cost (₹)",
+    "annual_ins_label": "Yearly Insurance Renewal (₹)",
+    "ongoing_total_label": "Running + Service Cost",
+    "resale_label": "Est. Resale Value After Use",
+    "net_tco_label": "Net Real Cost of Ownership",
+    "monthly_cost_label": "Real Monthly Cost",
+    "per_km_label": "Cost per km",
+    "copy_whatsapp": "Copy WhatsApp Summary",
+    "print_pdf": "Print / Save PDF",
+    "save_check": "Save Check",
+    "saved_title": "Saved Vehicle Checks",
+    "no_saved": "No saved checks yet. Run a scan or inspection and tap Save Check.",
+    "new_check": "Start New Vehicle Check",
+    "copied_toast": "Summary copied! Ready to paste in WhatsApp.",
+    "saved_toast": "Saved offline & synced to local server.",
+    "preset_scooter": "Gearless Scooter",
+    "preset_bike": "Commuter Bike",
+    "preset_ev_scooter": "Electric Scooter",
+    "preset_hatchback": "Petrol Hatchback",
+    "preset_cng_car": "CNG Sedan / Car",
+    "preset_suv_diesel": "Diesel SUV",
+    "preset_ev_car": "Electric Car (EV)",
+    "detail_type": "Vehicle Class",
+    "detail_color": "Color",
+    "detail_plate": "Number Plate",
+    "detail_state": "RTO State",
+    "detail_odo": "Odometer",
+    "detail_sound": "Engine Sound",
+    "detail_lighting": "Video Clarity",
+    "detail_frames": "Frames Checked",
+    "link_title": "Analyze From Website Link (Optional)",
+    "link_subtitle": "Paste a True Value, Cars24, Spinny, OLX, or CarDekho link to auto-fill details, fair price range & model risks.",
+    "link_url_label": "Car / Bike Listing Link",
+    "link_url_ph": "https://www.marutisuzukitruevalue.com/buy-car/...",
+    "link_paste_label": "Optional: Paste copied listing text (price / km / fuel)",
+    "link_analyze_btn": "Analyze Website Link",
+    "link_analyzing": "Analyzing link & model history...",
+    "link_apply_btn": "Apply to Calculator & Check",
+    "link_watchouts_title": "Model-Specific Things to Check",
+    "link_fair_range": "Est. Fair Price Range",
+    "photo_tips": "Upload clear photos (front, sides, tyres, exhaust, underbody), a video, or BOTH together.",
+    "clear_media_btn": "Clear"
+  },
+  "verdicts": {
+    "buy_title": "GOOD TO BUY",
+    "buy_sub": "No major mechanical or video flags. Fair deal if papers check out.",
+    "negotiate_title": "NEGOTIATE PRICE",
+    "negotiate_sub": "Drivable vehicle, but deduct repair costs from the asking price.",
+    "walk_away_title": "DO NOT BUY — WALK AWAY",
+    "walk_away_sub": "Major problem or too-expensive repairs found. Better options exist.",
+    "reasons": {
+      "reason_major_dealbreaker": "A major safety, engine, flood, or paperwork dealbreaker was flagged.",
+      "reason_repairs_too_high": "Immediate repairs are over 25% of the asking price — not worth the risk.",
+      "reason_deduct_repairs": "Minor/wear repairs found. Show the itemized repair list and bargain down.",
+      "reason_clean_check": "Physical, cold-start, and scan checks look healthy with minimal immediate fixes.",
+      "reason_old_diesel_rule": "Note: Diesel vehicles near 10 years lose resale value faster in metro cities.",
+      "reason_high_wear_allowance": "Higher age/km means extra yearly service budget for tires, battery, or clutch."
+    }
+  },
+  "phases": {
+    "video_scan": {
+      "title": "Video & Condition Scan",
+      "desc": "Record or pick a walkaround video first to catch damage and major dealbreakers early."
+    },
+    "walkaround": {
+      "title": "Walkaround & Outside",
+      "desc": "Check tires, paint gaps, rust, oil leaks, and lights before turning the key."
+    },
+    "cold_start": {
+      "title": "Key-On & Cold Start",
+      "desc": "Watch warning lights, start cold engine, listen for knocks, and watch exhaust."
+    },
+    "controls": {
+      "title": "Controls & Cabin",
+      "desc": "Test clutch, steering play, brake feel, and AC cooling while parked."
+    },
+    "test_drive": {
+      "title": "Short Test Ride / Drive",
+      "desc": "Check smooth gear pull, straight braking, speed-bump sounds, and heat."
+    },
+    "paperwork_transfer": {
+      "title": "Paperwork & Transfer (End)",
+      "desc": "Now that the vehicle passed, verify RC, bank NOC, challans, and transfer steps."
+    }
+  },
+  "steps": {
+    "walk_tires": {
+      "title": "Check All Tires & Tread",
+      "action": "Look closely at tire grooves and the 4-digit date code (e.g. 2422 = week 24 of 2022) on the sidewall.",
+      "good": "Even grooves deeper than a coin edge, tires under 4-5 years old, no cracks.",
+      "red_flag": "Bald center or edges (alignment issue), cracked rubber, or uneven tire brands."
+    },
+    "walk_body_gaps": {
+      "title": "Body Gaps & Repaint Clues",
+      "action": "Look along the side of the car/bike in daylight. Check gaps around doors, bonnet, or fairing.",
+      "good": "Even gaps on left and right sides, uniform paint shine, clean rubber beading.",
+      "red_flag": "Wide uneven gaps, paint overspray on rubber seals, or dull orange-peel texture."
+    },
+    "walk_rust_flood": {
+      "title": "Rust & Flood Water Check",
+      "action": "Lift floor mats, check spare wheel well / under-seat box, seat bolt heads, and lower chassis.",
+      "good": "Clean metal, dry carpet/mat underneath, no silt or rusty bolts inside cabin.",
+      "red_flag": "Bubbling rust, dried mud under seats, musty wet smell, or rusted seat rails (flood clue!)."
+    },
+    "walk_leaks": {
+      "title": "Look Underneath for Leaks",
+      "action": "Bend down with your phone flashlight and check below the engine, gearbox, and front forks.",
+      "good": "Dry underside and dry rubber fork boots / oil pan.",
+      "red_flag": "Fresh wet oil drops, green/pink coolant drips, or thick oily sludge."
+    },
+    "walk_lights": {
+      "title": "Headlights, Indicators & Horn",
+      "action": "Check headlight low/high beam, brake light on pressing brake, all indicators, and horn.",
+      "good": "Bright clear lamps with no moisture inside the glass, loud crisp horn.",
+      "red_flag": "Dim flickering lights, water fog inside headlamp, or dead switches."
+    },
+    "start_dash_lights": {
+      "title": "Turn Key ON (Don't Start Yet)",
+      "action": "Turn key to ON without starting the engine. Watch the Engine, ABS, Oil, and Battery lights.",
+      "good": "All warning lights light up briefly for bulb check, then turn off after starting.",
+      "red_flag": "Check Engine / ABS light stays ON after start, OR never lights up at all (taped/disconnected!)."
+    },
+    "start_crank": {
+      "title": "Cold-Start the Engine",
+      "action": "Lightly touch the bonnet/exhaust shield first to make sure it wasn't pre-warmed. Then start it.",
+      "good": "Starts cleanly in 1-2 seconds on the first press without pressing accelerator.",
+      "red_flag": "Slow weak crank (dying battery), long cranking, or engine already hot before you arrived."
+    },
+    "start_sound": {
+      "title": "Listen for Engine Knock or Rattle",
+      "action": "Stand near the engine for 30 seconds at idle, then give gentle small revs.",
+      "good": "Steady smooth hum with no sharp metallic ticks or heavy thumping.",
+      "red_flag": "Sharp tuk-tuk knocking, loud timing chain rattle, or screeching belt."
+    },
+    "start_smoke": {
+      "title": "Check Exhaust Smoke Color",
+      "action": "Look at the exhaust pipe after 10 seconds and while revving gently once.",
+      "good": "Clear air (brief thin water steam on a cold morning disappears quickly).",
+      "red_flag": "Thick white sweet-smelling smoke (coolant leak), blue smoke (burning oil), or heavy black soot."
+    },
+    "ev_battery_dash": {
+      "title": "EV Battery Health & Charger Port",
+      "action": "Check dashboard range estimate at current %, Battery Health (SOH) if shown, and charging port pins.",
+      "good": "Clean intact charging pins, realistic range for battery %, no HV battery warning.",
+      "red_flag": "Melt marks on charging port, sudden % drops, or HV battery error icon."
+    },
+    "ctrl_clutch_gear": {
+      "title": "Clutch Bite & Gear Shifting",
+      "action": "Press clutch fully and shift through gears (or check CVT scooter belt engagement).",
+      "good": "Light smooth clutch, gears slot cleanly without crunching or sticking.",
+      "red_flag": "Rock-hard clutch, slipping/high bite point, or grinding when shifting reverse/1st."
+    },
+    "ctrl_steering": {
+      "title": "Steering / Handlebar Play",
+      "action": "Turn steering wheel or handlebar slowly lock-to-lock while listening and feeling.",
+      "good": "Smooth turn with no center notch, no clunking, and steering centers easily.",
+      "red_flag": "Sticky notch in center (cone-set wear on bikes), heavy power steering, or knocking noise."
+    },
+    "ctrl_brakes_feel": {
+      "title": "Brake Pedal / Lever Feel",
+      "action": "Hold brake pedal or squeeze front/rear levers firmly for 10 seconds.",
+      "good": "Firm steady stop halfway down; disc rotor looks smooth without deep grooves.",
+      "red_flag": "Spongy pedal sinking to floor or worn scored brake discs."
+    },
+    "ctrl_ac_cabin": {
+      "title": "AC Cooling & Cabin Switches",
+      "action": "Set AC to Max Cool and check air temperature after 3 minutes; test all windows & wipers.",
+      "good": "Chilled air within 2-3 minutes, quiet compressor, all switches & windows work.",
+      "red_flag": "Warm air, loud compressor clatter, foul AC smell, or stuck power window."
+    },
+    "ctrl_cng_tank": {
+      "title": "CNG Kit Plate & Hydrotest Date",
+      "action": "Check CNG cylinder compliance plate in boot for last hydrotest date (required every 3 years) & RC endorsement.",
+      "good": "CNG mentioned on RC card, valid hydrotest date, smooth Petrol-to-CNG switch.",
+      "red_flag": "CNG not on RC, expired hydrotest (>3 yrs), or gas smell near engine/boot."
+    },
+    "ctrl_ev_regen": {
+      "title": "EV Drive Modes & Charger Test",
+      "action": "Switch Eco/Normal/Sport modes, test regen braking, and plug in the portable charger briefly.",
+      "good": "All modes engage cleanly and charger starts charging without tripping.",
+      "red_flag": "Missing/damaged charger brick, error on plugging in, or jerky regen."
+    },
+    "drive_pickup": {
+      "title": "Smooth Pickup & Gear Pull",
+      "action": "Drive gently from 0 to 50 km/h across gears on an open stretch.",
+      "good": "Clean steady acceleration, smooth gear shifts, no engine hesitation.",
+      "red_flag": "RPM rises fast without speed (slipping clutch), jerking, or gearbox whine."
+    },
+    "drive_braking": {
+      "title": "Straight Braking & ABS Check",
+      "action": "At ~35 km/h on an empty safe road, brake firmly (check mirrors first).",
+      "good": "Stops straight without steering pulling left/right and no pedal vibration.",
+      "red_flag": "Pulls to one side, wheel locks dangerously, or loud metallic grinding."
+    },
+    "drive_bumps": {
+      "title": "Speed Bump & Suspension Sound",
+      "action": "Go slowly over a speed breaker or rough patch with radio OFF and windows down.",
+      "good": "Single soft thump, vehicle settles immediately without bouncing twice.",
+      "red_flag": "Clunk-clunk metal sound, bouncy boat-like ride, or creaking forks."
+    },
+    "drive_post_check": {
+      "title": "Post-Drive Heat & Fresh Leaks",
+      "action": "Park after the 5-minute drive. Check temperature gauge and look underneath again.",
+      "good": "Temperature gauge stays at normal midpoint, fan cycles normally, ground stays dry.",
+      "red_flag": "Overheating gauge, boiling coolant smell, or fresh oil dripping after warming up."
+    },
+    "doc_rc_chassis": {
+      "title": "RC Card + Chassis / Engine Number",
+      "action": "Verify physical Chassis & Engine number on the frame/bonnet matches RC card & mParivahan app.",
+      "good": "Every letter/digit matches RC, owner name matches seller Aadhaar/PAN, owner count matches.",
+      "red_flag": "Scratched/tampered chassis stamp, mismatch with RC, or seller refuses to show original ID."
+    },
+    "doc_loan_noc": {
+      "title": "Bank Loan (Hypothecation) & NOC",
+      "action": "Check RC/mParivahan for 'Hypothecated To' bank name. If financed, check closure status.",
+      "good": "No active loan on RC, OR seller has original Bank NOC + signed Form 35.",
+      "red_flag": "Active loan with no Bank NOC — RTO will NOT transfer ownership to your name!"
+    },
+    "doc_challan": {
+      "title": "Pending Traffic e-Challans",
+      "action": "Enter vehicle number on Parivahan e-Challan / state traffic portal.",
+      "good": "Zero unpaid challans and no blacklist / theft flag.",
+      "red_flag": "Unpaid fines or court-pending challans (seller must clear before handover)."
+    },
+    "doc_insurance_puc": {
+      "title": "Insurance History & Valid PUC",
+      "action": "Check policy validity, IDV value, NCB% (0% means a claim happened!) and valid PUC.",
+      "good": "Active Comprehensive/Zero-Dep policy with intact NCB and valid PUC.",
+      "red_flag": "Expired insurance or PUC (needed for RTO transfer & legal driving)."
+    }
+  },
+  "scan_texts": {
+    "scan_rust_major_label": "Chassis / Frame & Lower Panels",
+    "scan_rust_major_issue": "Heavy rust / corrosion patches visible. Possible flood exposure or weak frame.",
+    "scan_rust_minor_label": "Lower Body / Exhaust Area",
+    "scan_rust_minor_issue": "Surface rust spots visible on outer metal or silencer area.",
+    "scan_smoke_major_label": "Engine & Exhaust Smoke",
+    "scan_smoke_major_issue": "Thick white/grey smoke haze seen — sign of worn piston rings or head gasket failure.",
+    "scan_leak_major_label": "Under-Engine / Oil Sump",
+    "scan_leak_major_issue": "Large dark oil or fluid puddle/leak visible underneath the vehicle.",
+    "scan_leak_minor_label": "Oil Seal / Gasket Area",
+    "scan_leak_minor_issue": "Small dark wet patch below engine/fork — check gasket or fork oil seal.",
+    "scan_repaint_label": "Side Doors / Body Panels",
+    "scan_repaint_issue": "Uneven paint shade across panels — likely repainted after past dents or scrapes.",
+    "scan_scuffs_label": "Bumpers / Fairing & Trim",
+    "scan_scuffs_issue": "Visible scratches, scuff marks, or rough panel surface.",
+    "scan_audio_knock_label": "Engine Internals (Sound Check)",
+    "scan_audio_knock_issue": "Sharp metallic knocking sound heard during start — serious internal engine wear.",
+    "scan_audio_rattle_label": "Timing Chain / Tappets (Sound Check)",
+    "scan_audio_rattle_issue": "High-pitched rattle heard — likely loose timing chain, tappets, or CVT belt wear.",
+    "summary_major": "STOP: Major problem found during vehicle scan. Do NOT buy this vehicle unless a trusted mechanic proves otherwise.",
+    "summary_minor": "Scan finished with minor wear items found. Continue stepwise checks and ask for this repair cost off the price.",
+    "summary_clean": "Scan looks clean! No major rust, heavy smoke, or big leaks spotted. Continue with cold-start and test drive checks."
+  }
+}

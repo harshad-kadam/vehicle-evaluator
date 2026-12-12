@@ -1,0 +1,15 @@
+{
+  "name": "gaadicheck-mobile-wrapper",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Optional Capacitor wrapper to package GaadiCheck into an Android / iOS mobile app",
+  "scripts": {
+    "cap:add:android": "npx cap add android",
+    "cap:sync": "npx cap sync",
+    "cap:open:android": "npx cap open android"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.0.0",
+    "@capacitor/core": "^6.0.0"
+  }
+}

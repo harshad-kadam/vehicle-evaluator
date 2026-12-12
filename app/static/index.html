@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>GaadiCheck — 2nd Hand Vehicle Checker &amp; Cost Calculator</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar no-print">
+      <div class="brand">
+        <span class="brand-badge">GC</span>
+        <div>
+          <h1 id="hdr-app-name">GaadiCheck</h1>
+          <p id="hdr-app-tagline" class="brand-sub">2nd Hand Car &amp; Bike Checker</p>
+        </div>
+      </div>
+      <div class="lang-box">
+        <select id="lang-select" aria-label="Language"></select>
+      </div>
+    </header>
+
+    <!-- Sticky Live Verdict & Target Offer Pill -->
+    <button id="live-deal-bar" class="live-deal-bar no-print" type="button">
+      <div class="deal-metric">
+        <span class="deal-k" id="bar-offer-label">Fair Target Offer</span>
+        <strong class="deal-v" id="bar-offer-value">₹4,20,000</strong>
+      </div>
+      <div class="deal-metric">
+        <span class="deal-k" id="bar-repairs-label">Repairs</span>
+        <strong class="deal-v" id="bar-repairs-value">₹0</strong>
+      </div>
+      <span id="bar-verdict-pill" class="verdict-pill pill-buy">GOOD TO BUY</span>
+    </button>
+
+    <!-- Main Scrollable Tab Views -->
+    <main id="main-content" class="main-content">
+      <section id="tab-scan" class="tab-panel active"></section>
+      <section id="tab-steps" class="tab-panel"></section>
+      <section id="tab-cost" class="tab-panel"></section>
+      <section id="tab-saved" class="tab-panel"></section>
+    </main>
+
+    <!-- Printable Full Report Section (Visible mainly on Print/PDF) -->
+    <section id="print-report" class="print-only"></section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Fixed Mobile Bottom Navigation -->
+    <nav class="bottom-nav no-print" aria-label="Primary navigation">
+      <button class="nav-btn active" data-tab="scan" type="button">
+        <span class="nav-icon" aria-hidden="true">📷</span>
+        <span class="nav-label" id="nav-label-scan">Setup &amp; Scan</span>
+      </button>
+      <button class="nav-btn" data-tab="steps" type="button">
+        <span class="nav-icon" aria-hidden="true">✅</span>
+        <span class="nav-label" id="nav-label-steps">Check Steps</span>
+        <span class="nav-badge hidden" id="nav-steps-badge">0</span>
+      </button>
+      <button class="nav-btn" data-tab="cost" type="button">
+        <span class="nav-icon" aria-hidden="true">₹</span>
+        <span class="nav-label" id="nav-label-cost">Cost &amp; Deal</span>
+      </button>
+      <button class="nav-btn" data-tab="saved" type="button">
+        <span class="nav-icon" aria-hidden="true">📁</span>
+        <span class="nav-label" id="nav-label-saved">Saved</span>
+      </button>
+    </nav>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

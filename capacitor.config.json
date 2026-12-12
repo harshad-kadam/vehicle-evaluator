@@ -1,0 +1,14 @@
+{
+  "appId": "com.gaadicheck.app",
+  "appName": "GaadiCheck",
+  "webDir": "app/static",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200
+    }
+  }
+}
