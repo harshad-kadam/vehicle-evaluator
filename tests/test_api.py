@@ -18,12 +18,18 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
 
 
 def test_health_and_pwa_assets(client: TestClient):
-    assert client.get("/api/health").json() == {"status": "ok"}
+    resp = client.get("/api/health")
+    assert resp.json() == {"status": "ok"}
+    assert "X-Request-ID" in resp.headers
+    details = client.get("/api/health/details")
+    assert details.status_code == 200
+    assert details.json()["database_ok"] is True
     assert client.get("/").status_code == 200
     manifest = client.get("/manifest.json")
     assert manifest.status_code == 200
     assert manifest.json()["short_name"] == "GaadiCheck"
     assert client.get("/sw.js").status_code == 200
+    assert client.get("/static/js/main.js").status_code == 200
     assert client.get("/static/icons/icon-192.png").status_code == 200
 
 
@@ -143,3 +149,21 @@ def test_calculate_and_sqlite_inspection_crud(client: TestClient):
     assert deleted.status_code == 200
     assert deleted.json()["deleted"] is True
     assert client.get("/api/inspections/insp_test_1").status_code == 404
+
+
+def test_upload_size_limit_returns_413(client: TestClient, monkeypatch: pytest.MonkeyPatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setenv("GAADICHECK_MAX_IMAGE_MB", "1")
+    get_settings.cache_clear()
+    try:
+        oversized = b"\xff" * (1024 * 1024 + 64)
+        resp = client.post(
+            "/api/scan/analyze",
+            data={"vehicle_type": "four_wheeler", "fuel_type": "petrol"},
+            files=[("frames", ("huge.jpg", oversized, "image/jpeg"))],
+        )
+        assert resp.status_code == 413
+    finally:
+        monkeypatch.delenv("GAADICHECK_MAX_IMAGE_MB", raising=False)
+        get_settings.cache_clear()

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from typing import Dict, List
-from app.models import TCOBreakdown, TCOInput
+
+from app.schemas.inspection import TCOBreakdown, TCOInput
 
 
 def _estimate_wear_multiplier(vehicle_age_years: int, odometer_km: int, vehicle_type: str) -> float:
@@ -26,14 +27,11 @@ def _estimate_resale_value(
 
     annual_dep = 0.11 if vehicle_type == "two_wheeler" else 0.095
     if fuel_type == "diesel" and vehicle_age_years + ownership_years >= 9:
-        # Diesel resale drops faster near 10-year NCR/city rules
         annual_dep += 0.03
     if fuel_type == "ev" and vehicle_age_years + ownership_years >= 7:
-        # Battery warranty horizon effect
         annual_dep += 0.025
 
     retained = (1.0 - annual_dep) ** ownership_years
-    # Scrap/floor value for running vehicle
     floor_ratio = 0.16 if vehicle_type == "two_wheeler" else 0.20
     return int(round(asking_price * max(floor_ratio, retained)))
 

@@ -5,11 +5,12 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List
 
+from app.core.config import get_settings
 from app.data.checklists import CHECKLIST_STEPS, PHASES
 from app.data.presets import VEHICLE_PRESETS
-from app.models import ScanResult
+from app.schemas.scan import ScanResult
 
-LOCALES_DIR = Path(__file__).resolve().parent / "locales"
+LOCALES_DIR = get_settings().locales_dir
 SUPPORTED_LANGUAGES = ["en", "hi", "mr", "ta", "te", "kn", "bn", "gu"]
 
 

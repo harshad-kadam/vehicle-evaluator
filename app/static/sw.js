@@ -1,8 +1,16 @@
-const CACHE_NAME = "gaadicheck-v6";
+const CACHE_NAME = "gaadicheck-v7";
 const CORE_ASSETS = [
   "/",
   "/static/styles.css",
-  "/static/app.js",
+  "/static/js/constants.js",
+  "/static/js/utils.js",
+  "/static/js/api.js",
+  "/static/js/store.js",
+  "/static/js/views/savedView.js",
+  "/static/js/views/scanView.js",
+  "/static/js/views/stepsView.js",
+  "/static/js/views/costView.js",
+  "/static/js/main.js",
   "/manifest.json",
   "/static/icons/icon-192.png",
   "/static/icons/icon-512.png",

@@ -1,5 +1,5 @@
-from app.models import TCOInput
-from app.tco import calculate_tco
+from app.schemas.inspection import TCOInput
+from app.services.tco_service import calculate_tco
 
 
 def test_clean_vehicle_buy_verdict():

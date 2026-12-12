@@ -1,0 +1,12 @@
+.git
+.venv
+.pytest_cache
+__pycache__
+*.pyc
+data/*.db
+data/*.db-*
+.env
+.DS_Store
+node_modules
+android
+ios

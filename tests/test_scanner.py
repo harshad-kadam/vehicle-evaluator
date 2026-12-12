@@ -8,7 +8,7 @@ import cv2
 import numpy as np
 
 from app.data.i18n import SUPPORTED_LANGUAGES, localize_scan_result
-from app.scanner import analyze_audio_wav_bytes, get_sample_scan, run_vehicle_scan
+from app.services.vision import analyze_audio_wav_bytes, get_sample_scan, run_vehicle_scan
 
 
 def _encode_jpg(img: np.ndarray) -> bytes:
@@ -187,7 +187,7 @@ def test_auto_switches_four_wheeler_when_car_uploaded_under_two_wheeler(monkeypa
                 }
             ]
 
-    monkeypatch.setattr("app.scanner._get_yolox_detector", lambda: _StubDetector())
+    monkeypatch.setattr("app.services.vision.detector.get_yolox_detector", lambda: _StubDetector())
     img = np.full((240, 320, 3), (170, 170, 170), dtype=np.uint8)
     res = asyncio.run(
         run_vehicle_scan(
@@ -214,7 +214,7 @@ def test_non_vehicle_scene_returns_retake_prompt_without_fake_damage(monkeypatch
                 {"class_id": 60, "label": "dining table", "score": 0.82, "bbox": [10, 100, 290, 120], "group": "other"},
             ]
 
-    monkeypatch.setattr("app.scanner._get_yolox_detector", lambda: _StubNonVehicleDetector())
+    monkeypatch.setattr("app.services.vision.detector.get_yolox_detector", lambda: _StubNonVehicleDetector())
     # Brown wooden surface that would fool raw orange-brown HSV rust filter if unchecked
     wood = np.full((240, 320, 3), (35, 90, 165), dtype=np.uint8)
     res = asyncio.run(
